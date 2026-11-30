@@ -1,0 +1,8 @@
+# Deferred Work
+
+Out-of-scope items noticed while working on a change. Keep entries to one line;
+delete them when done or promoted into a planned change.
+
+<!-- Format: - [ ] YYYY-MM-DD — What and why. (from: <change-or-area>) -->
+
+- [ ] 2026-11-30 — Ask for confirmation before deleting a live record that has workspace versions, because core silently discards those versions. (from: add-publish-conflict-guard)
