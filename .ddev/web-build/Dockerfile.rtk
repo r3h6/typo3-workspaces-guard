@@ -1,0 +1,8 @@
+# Install RTK (Rust Token Killer), standard edition, into /usr/local/bin so it
+# is on PATH for ddev exec/ssh and survives the per-start home reset.
+RUN curl -fsSL -o /tmp/rtk.tar.gz \
+        "https://github.com/rtk-ai/rtk/releases/download/v1.0.1/rtk-x86_64-unknown-linux-musl.tar.gz" && \
+    echo "5b919c3bccb799b67a61866d0e617410a4fcdf173e2614440e59de2fa2003436  /tmp/rtk.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/rtk.tar.gz -C /usr/local/bin rtk && \
+    chmod 755 /usr/local/bin/rtk && \
+    rm -f /tmp/rtk.tar.gz

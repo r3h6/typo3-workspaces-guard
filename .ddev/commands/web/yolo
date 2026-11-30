@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+## Description: Runs Claude Code inside the web container
+## Usage: yolo
+## Example: "ddev yolo"
+
+# Install first https://github.com/e0ipso/ddev-assistant-claude
+
+claude --dangerously-skip-permissions

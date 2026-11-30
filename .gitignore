@@ -1,0 +1,22 @@
+.Build
+.agents/
+.ddev/**/*assistant-claude*
+.ddev/**/*copilot*
+.ddev/**/*gitleaks*
+.ddev/**/*phpmyadmin*
+.ddev/*local*
+.claude/settings.local.json
+.claude/commands/opsx/
+.claude/skills/openspec*
+.claude/skills/neuron-*
+.github/prompts/opsx-*
+.github/skills/openspec-*
+**/*playwright*
+config/
+docs/report/
+var/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+.env
+.mcp.json
+/scheduler-log.txt

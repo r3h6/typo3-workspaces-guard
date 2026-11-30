@@ -1,0 +1,15 @@
+{
+  "featureFlags": {},
+  "profile": "custom",
+  "delivery": "both",
+  "completionTipSeen": true,
+  "workflows": [
+    "propose",
+    "explore",
+    "apply",
+    "update",
+    "sync",
+    "archive",
+    "verify"
+  ]
+}

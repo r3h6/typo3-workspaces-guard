@@ -1,0 +1,5 @@
+# Install the OpenSpec CLI system-wide. The DDEV web image ships Node.js and
+# npm; installing here puts the binary in /usr/local/bin, which is on PATH for
+# `ddev exec`, `ddev ssh`, and the web user, and survives per-start home resets.
+RUN npm install -g @fission-ai/openspec@latest && \
+    npm cache clean --force
