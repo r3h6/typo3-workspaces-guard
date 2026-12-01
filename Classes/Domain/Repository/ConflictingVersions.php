@@ -6,12 +6,11 @@ namespace R3H6\WorkspacesGuard\Domain\Repository;
 
 use R3H6\WorkspacesGuard\Domain\Model\ConflictingVersion;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
+use R3H6\WorkspacesGuard\Domain\Service\VersionReadAccess;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Versioning\VersionState as CoreVersionState;
 
 /**
@@ -22,11 +21,11 @@ final readonly class ConflictingVersions
     public function __construct(
         private ConnectionPool $connectionPool,
         private TcaSchemaFactory $tcaSchemaFactory,
+        private VersionReadAccess $versionReadAccess,
     ) {}
 
     /**
-     * Blocked versions in the workspaces the user has access to, on pages
-     * the user may see.
+     * Blocked versions the user may see.
      *
      * @return list<ConflictingVersion>
      */
@@ -42,7 +41,7 @@ final readonly class ConflictingVersions
                 continue;
             }
             foreach ($this->blockedVersions($schema->getName(), $workspaceIds) as $version) {
-                if ($this->maySeePage($user, $version->pageId)) {
+                if ($this->versionReadAccess->maySee($user, $version->table, $version->workspaceId, $version->pageId)) {
                     $versions[] = $version;
                 }
             }
@@ -101,16 +100,5 @@ final readonly class ConflictingVersions
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_workspace');
         $uids = $queryBuilder->select('uid')->from('sys_workspace')->executeQuery()->fetchFirstColumn();
         return array_values(array_filter(array_map(intval(...), $uids), static fn(int $uid): bool => $user->checkWorkspace($uid) !== false));
-    }
-
-    private function maySeePage(BackendUserAuthentication $user, int $pageId): bool
-    {
-        if ($user->isAdmin()) {
-            return true;
-        }
-        $page = BackendUtility::getRecord('pages', $pageId);
-        return $page !== null
-            && $user->isInWebMount($pageId) !== null
-            && $user->doesUserHaveAccess($page, Permission::PAGE_SHOW);
     }
 }
