@@ -30,6 +30,11 @@ final class ComparableFieldsFactoryTest extends FunctionalTestCase
                 'relations' => ['media', 'categories'],
                 'excluded' => ['uid', 'pid', 'sorting', 'tstamp', 'crdate', 'editlock', 'l10n_parent', 'l10n_source', 'l10n_diffsource', 't3ver_oid'],
             ],
+            'sys_file_metadata' => [
+                'compared' => ['title', 'alternative'],
+                'relations' => [],
+                'excluded' => ['fileinfo'],
+            ],
         ];
 
         foreach ($cases as $table => $expected) {

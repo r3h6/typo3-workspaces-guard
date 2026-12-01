@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace R3H6\WorkspacesGuard\Domain\Service;
 
 use R3H6\WorkspacesGuard\Domain\Model\ComparableFields;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\Field\FieldTypeInterface;
 use TYPO3\CMS\Core\Schema\TcaSchema;
@@ -26,17 +27,22 @@ final readonly class ComparableFieldsFactory
         TcaSchemaCapability::EditLock,
     ];
 
-    public function __construct(private TcaSchemaFactory $tcaSchemaFactory) {}
+    public function __construct(
+        private TcaSchemaFactory $tcaSchemaFactory,
+        private ConnectionPool $connectionPool,
+    ) {}
 
     public function forTable(string $table): ComparableFields
     {
         $schema = $this->tcaSchemaFactory->get($table);
         $excluded = $this->excludedFieldNames($schema);
+        // TCA fields such as type "none" have no database column.
+        $columns = $this->connectionPool->getConnectionForTable($table)->getSchemaInformation()->listTableColumnNames($table);
         $names = [];
         $relations = [];
         foreach ($schema->getFields() as $field) {
             $name = $field->getName();
-            if (in_array($name, $excluded, true) || str_starts_with($name, 't3ver_') || $this->isKeptFromLiveOnPublish($field)) {
+            if (!in_array($name, $columns, true) || in_array($name, $excluded, true) || str_starts_with($name, 't3ver_') || $this->isKeptFromLiveOnPublish($field)) {
                 continue;
             }
             $names[] = $name;
