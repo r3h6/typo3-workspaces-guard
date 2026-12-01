@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace R3H6\WorkspacesGuard\Tests\Functional\Domain\Repository;
+
+use PHPUnit\Framework\Attributes\Test;
+use R3H6\WorkspacesGuard\Domain\Model\ConflictingVersion;
+use R3H6\WorkspacesGuard\Domain\Repository\ConflictingVersions;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+final class ConflictingVersionsTest extends FunctionalTestCase
+{
+    protected array $coreExtensionsToLoad = ['workspaces'];
+
+    protected array $testExtensionsToLoad = ['r3h6/workspaces-guard'];
+
+    #[Test]
+    public function listsBlockedVersionsTheUserMaySee(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/Scenario.csv');
+        $admin = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($admin);
+        foreach ([1 => 10, 2 => 11] as $workspace => $uid) {
+            $admin->setWorkspace($workspace);
+            $this->process($admin, ['tt_content' => [$uid => ['header' => 'WS ' . $workspace]]]);
+            $admin->setWorkspace(0);
+            $this->process($admin, ['tt_content' => [$uid => ['header' => 'Live ' . $workspace]]]);
+        }
+        $admin->setWorkspace(0);
+        $this->process($admin, ['tt_content' => [13 => ['header' => 'Live only']]]);
+        $repository = $this->get(ConflictingVersions::class);
+
+        self::assertSame(['1:tt_content:10', '2:tt_content:11'], $this->keys($repository->findFor($admin)), 'admin sees the conflicting versions of both workspaces');
+        $editor = $this->setUpBackendUser(2);
+        self::assertSame(['1:tt_content:10', '2:tt_content:11'], $this->keys($repository->findFor($editor)), 'editor with access to both workspaces');
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')->update('sys_workspace', ['members' => ''], ['uid' => 2]);
+        $editor = $this->setUpBackendUser(2);
+        self::assertSame(['1:tt_content:10'], $this->keys($repository->findFor($editor)), 'editor with access to workspace 1 only');
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 0], ['uid' => 1]);
+        $editor = $this->setUpBackendUser(2);
+        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor who cannot see page 1');
+    }
+
+    /**
+     * @param list<ConflictingVersion> $versions
+     * @return list<string>
+     */
+    private function keys(array $versions): array
+    {
+        $keys = array_map(static fn(ConflictingVersion $version): string => $version->workspaceId . ':' . $version->table . ':' . $version->liveUid, $versions);
+        sort($keys);
+        return $keys;
+    }
+
+    private function process(BackendUserAuthentication $user, array $data): void
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start($data, [], $user);
+        $dataHandler->process_datamap();
+        self::assertSame([], $dataHandler->errorLog, 'DataHandler errors');
+    }
+}

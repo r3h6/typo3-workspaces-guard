@@ -68,12 +68,23 @@ record, so live changes made without the TYPO3 DataHandler are detected too.
 ### Requirement: Detect live changes to relation fields the workspace did not change
 A relation field (inline, file, MM) that the workspace did not change SHALL be
 in conflict when its live value differs from the workspace value, because the
-live change cannot be carried into the version.
+live change cannot be carried into the version. Relation values SHALL be
+compared by the records they relate to, not by the number of relations.
 
 #### Scenario: Category added on live
 - **GIVEN** the version of A in W did not change the categories of A
 - **WHEN** a category is added to A on live
 - **THEN** the categories field of the version is in conflict
+
+#### Scenario: Category replaced on live
+- **GIVEN** A has category 1 and the version of A in W did not change the categories
+- **WHEN** category 1 is replaced by category 2 on live
+- **THEN** the categories field of the version is in conflict
+
+#### Scenario: Category replaced in the workspace
+- **GIVEN** A has category 1
+- **WHEN** an editor in W replaces category 1 by category 2
+- **THEN** the version of A in W records the categories as changed with the original category 1
 
 ### Requirement: Mark versions with unknown changes as unverifiable
 A version whose changed fields cannot be determined SHALL be marked

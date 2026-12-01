@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="EXT:workspaces_guard/Resources/Private/Language/locallang.xlf" product-name="workspaces_guard">
+        <body>
+            <trans-unit id="publishBlocked.title">
+                <source>Not published</source>
+            </trans-unit>
+            <trans-unit id="publishBlocked.conflicts">
+                <source>"%1$s" was not published from workspace "%2$s" because live changed the same fields: %3$s. Resolve the conflicts first.</source>
+            </trans-unit>
+            <trans-unit id="publishBlocked.unverifiable">
+                <source>"%1$s" was not published from workspace "%2$s" because its changes cannot be determined. Resolve it first.</source>
+            </trans-unit>
+            <trans-unit id="publishBlocked.dependent">
+                <source>"%1$s" was not published from workspace "%2$s" because it is published together with "%3$s", which is blocked.</source>
+            </trans-unit>
+            <trans-unit id="dialog.title">
+                <source>Resolve workspace conflicts</source>
+            </trans-unit>
+            <trans-unit id="dialog.intro">
+                <source>Live changed these fields of "%1$s" after the workspace changed them. Decide for each field which value the workspace version keeps.</source>
+            </trans-unit>
+            <trans-unit id="dialog.noVersion">
+                <source>There is no workspace version of this record to resolve.</source>
+            </trans-unit>
+            <trans-unit id="dialog.nothingToResolve">
+                <source>This version has no conflicts.</source>
+            </trans-unit>
+            <trans-unit id="dialog.field">
+                <source>Field</source>
+            </trans-unit>
+            <trans-unit id="dialog.original">
+                <source>Original</source>
+            </trans-unit>
+            <trans-unit id="dialog.originalUnknown">
+                <source>unknown</source>
+            </trans-unit>
+            <trans-unit id="dialog.live">
+                <source>Live</source>
+            </trans-unit>
+            <trans-unit id="dialog.workspace">
+                <source>Workspace</source>
+            </trans-unit>
+            <trans-unit id="dialog.decision">
+                <source>Decision</source>
+            </trans-unit>
+            <trans-unit id="dialog.choice.undecided">
+                <source>Decide later</source>
+            </trans-unit>
+            <trans-unit id="dialog.choice.live">
+                <source>Take live</source>
+            </trans-unit>
+            <trans-unit id="dialog.choice.workspace">
+                <source>Keep workspace</source>
+            </trans-unit>
+            <trans-unit id="dialog.choice.manual">
+                <source>Edit manually</source>
+            </trans-unit>
+            <trans-unit id="dialog.inlineHint">
+                <source>Related records are resolved on their own. Keep the workspace value or edit the record.</source>
+            </trans-unit>
+            <trans-unit id="dialog.editRecord">
+                <source>Edit record</source>
+            </trans-unit>
+            <trans-unit id="dialog.submit">
+                <source>Resolve</source>
+            </trans-unit>
+            <trans-unit id="dialog.stageHint">
+                <source>Taking the live value or editing manually saves the version and moves it back to the editing stage.</source>
+            </trans-unit>
+            <trans-unit id="dialog.readOnly.otherWorkspace">
+                <source>Resolving requires switching to workspace "%1$s".</source>
+            </trans-unit>
+            <trans-unit id="dialog.readOnly.noEditAccess">
+                <source>You may not edit this record, so you cannot resolve its conflicts.</source>
+            </trans-unit>
+            <trans-unit id="dialog.resolved">
+                <source>The decisions were saved.</source>
+            </trans-unit>
+            <trans-unit id="dialog.notResolved">
+                <source>The decisions were not saved</source>
+            </trans-unit>
+            <trans-unit id="overview.intro">
+                <source>These workspace versions are not published until their conflicts with live are resolved.</source>
+            </trans-unit>
+            <trans-unit id="overview.empty">
+                <source>No workspace version has conflicts.</source>
+            </trans-unit>
+            <trans-unit id="overview.record">
+                <source>Record</source>
+            </trans-unit>
+            <trans-unit id="overview.workspace">
+                <source>Workspace</source>
+            </trans-unit>
+            <trans-unit id="overview.fields">
+                <source>Conflicting fields</source>
+            </trans-unit>
+            <trans-unit id="overview.unverifiable">
+                <source>Changes unknown</source>
+            </trans-unit>
+            <trans-unit id="overview.resolve">
+                <source>Resolve</source>
+            </trans-unit>
+            <trans-unit id="contextMenu.resolve">
+                <source>Resolve workspace conflicts</source>
+            </trans-unit>
+            <trans-unit id="fieldWizard.resolve">
+                <source>Conflict with live: resolve</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

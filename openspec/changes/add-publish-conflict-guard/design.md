@@ -106,21 +106,55 @@ Alternatives considered:
 - `VersionHistory` (repository): earliest original value per field from
   `sys_history` for one version.
 - `VersionStateRepository`: reads and writes the column with raw queries.
+- `RecordValues` (repository): reads the comparable values of a live record or
+  a version. Relation fields are resolved to the list of related live
+  uids (RelationHandler in the record's workspace with live reference ids),
+  so `ConflictDetector` compares relations by content, not by count.
 
 Values are compared as their database string representation, with `NULL`
 distinct from the empty string.
 
+Spike outcome (2.1, v13.4): a fresh version has the same values as live in
+inline, file and MM fields. Versioning copies the inline children as child
+versions (`t3ver_oid` = live child) and the MM rows to the version uid, and
+the row values of these fields are relation counts. The rows hold relation
+counts, so a live change that keeps the count (a category replaced by another)
+is invisible in the row. Decision: relation fields are compared as resolved
+lists of related live uids (`RecordValues`). Further findings:
+
+- Translation bookkeeping fields are named per table (`l18n_parent` and
+  `l18n_diffsource` in tt_content), so `ComparableFields` reads them from
+  `ctrl` (`transOrigPointerField`, `transOrigDiffSourceField`,
+  `translationSource`) instead of using fixed names.
+- Creating a version writes an insert history row (`actiontype` 1) with the
+  whole row for the version uid. `VersionHistory` only reads update rows
+  (`actiontype` 2).
+- Editing an inline child in a workspace versions the child only; the parent
+  row does not change. A child's field conflicts are detected on the child's
+  own version.
+
 ### D4: Refresh triggers
 
 - DataHandler `processDatamap_afterDatabaseOperations`:
-  - in a workspace, for an updated version: add new fields from the latest
-    history row to `changed`, then recompute;
+  - in a workspace, for an updated version: snapshot the comparable values
+    of the version (or of the live record, if the write creates the version)
+    in `processDatamap_preProcessFieldArray`, compare them with the version
+    after all operations (`processDatamap_afterAllOperations`), add every
+    written field whose value changed and that is not in `changed` yet with
+    its snapshot value as original, then recompute. A snapshot instead of the
+    latest history row, because history holds only counts for relation
+    fields (and nothing when the count stays), and because an original
+    rebased by "keep workspace" must not be replaced by an older history
+    value. Only fields in the incoming data count, since DataHandler
+    normalizes other fields (NULL to '') while creating the version;
   - in live, for an updated record: recompute all its versions.
 - `AfterRecordPublishedEvent`: recompute the remaining versions of the
   published live record in other workspaces, and set the column of the live
   row to `NULL`.
 - CLI command `workspacesguard:recompute [--workspace=<id>]`: rebuilds
-  `changed` from history for versions with a `NULL` state, recomputes all
+  `changed` from history for versions with a `NULL` state (a relation field
+  whose list differs from live cannot be attributed from history, so such a
+  version is unverifiable), recomputes all
   versions, and prints the counts. Runs once after installation and
   periodically as a scheduler task, which catches live writes outside
   DataHandler.
@@ -149,6 +183,17 @@ relations of the records in the cmdmap. A blocked child blocks its parent and
 siblings, and a blocked parent blocks its children. Relying on the internal
 classes stays the fallback if this proves incomplete.
 
+Spike outcome (2.3, v13.4): the hook array lists `workspaces`,
+`workspacesInternalTables` and then the guard, and a hook registered after
+them receives the expanded cmdmap (publishing tt_content 10 also contains the
+publish command of its file reference). The workspace module does not show
+DataHandler errors after an AJAX publish: `publishSingleRecord()` and the
+stage actions drop `errorLog`, and the module JS never reads `result.error`.
+The guard therefore enqueues its message as a session flash message in the
+notification queue (`FlashMessageQueue::NOTIFICATION_QUEUE`), which the
+backend shows as a notification on the next rendered module. Callers that
+print the DataHandler log (record edit, `tce_db`) also show the log entry.
+
 ### D6: Resolve dialog
 
 - A backend route renders the dialog. Openers show it with
@@ -166,6 +211,10 @@ classes stays the fallback if this proves incomplete.
     verifiable.
 - The dialog is read-only unless the user's current workspace is the
   version's workspace and the user may edit the record.
+- Inline and file fields offer only "keep workspace" and a link to the
+  record form: their value is a set of child records with own versions, so
+  there is no single live value to write. MM fields take the live uid list
+  through DataHandler.
 
 ### D7: Entry points
 
@@ -178,6 +227,13 @@ classes stays the fallback if this proves incomplete.
   `AfterTcaCompilationEvent` listener, so tables from extensions loaded later
   are covered. It renders only when the edited row's state lists the field as
   conflicting.
+
+Spike outcome (2.2, v13.4): `EditDocumentController` maps the live uid to the
+version uid of the current workspace before FormEngine runs, and FormEngine
+loads that row with `SELECT *` without overlay. `databaseRow['uid']` is the
+version uid, there is no `_ORIG_uid`, and columns outside TCA (such as
+`t3ver_oid`, and therefore the state column) are present. The field wizard
+reads the state from `databaseRow` directly.
 
 ## Risks / Trade-offs
 
@@ -193,13 +249,13 @@ classes stays the fallback if this proves incomplete.
   Fall back to the `@internal` CommandMap/DependencyResolver; covered by the
   same functional test.
 - [Relation fields differ between version and live without a live change,
-  causing false conflicts] → Verify in a spike with inline, file and MM
-  fields before finalizing the relation rule.
-- [FormEngine in a workspace exposes the live uid with `_ORIG_uid` for the
-  version] → Spike; the field wizard reads the state from the overlaid row.
-- [The workspace module may not show flash messages after an AJAX publish] →
-  The log entry is always written; check in the spike how the module surfaces
-  DataHandler errors.
+  causing false conflicts] → Ruled out by the spike (D3).
+- [Relation field values are counts, so a live change that keeps the count
+  (a category replaced by another) is not detected] → Relation fields are
+  compared as resolved lists of live uids (D3, D4).
+- [The workspace module does not show DataHandler errors after an AJAX
+  publish] → Confirmed by the spike; the guard enqueues a session
+  notification that appears on the next rendered module (D5).
 - [Large original values (bodytext) inflate the JSON column] → Accepted;
   only fields the workspace changed are stored.
 

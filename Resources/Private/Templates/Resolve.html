@@ -1,0 +1,109 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <f:variable name="ll" value="LLL:EXT:workspaces_guard/Resources/Private/Language/locallang.xlf:" />
+    <h1><f:translate key="{ll}dialog.title" /></h1>
+
+    <f:if condition="{versionUid}">
+        <f:if condition="{accessProblem} == 'otherWorkspace'">
+            <f:be.infobox state="1"><f:translate key="{ll}dialog.readOnly.otherWorkspace" arguments="{0: workspaceTitle}" /></f:be.infobox>
+        </f:if>
+        <f:if condition="{accessProblem} == 'noEditAccess'">
+            <f:be.infobox state="1"><f:translate key="{ll}dialog.readOnly.noEditAccess" /></f:be.infobox>
+        </f:if>
+
+        <f:if condition="{fields}">
+            <f:then>
+                <p><f:translate key="{ll}dialog.intro" arguments="{0: recordTitle}" /></p>
+                <form method="post">
+                    <div class="table-fit">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th><f:translate key="{ll}dialog.field" /></th>
+                                    <th><f:translate key="{ll}dialog.original" /></th>
+                                    <th><f:translate key="{ll}dialog.live" /></th>
+                                    <th><f:translate key="{ll}dialog.workspace" /></th>
+                                    <f:if condition="!{accessProblem}">
+                                        <th><f:translate key="{ll}dialog.decision" /></th>
+                                    </f:if>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <f:for each="{fields}" as="row">
+                                    <tr>
+                                        <td><strong>{row.label}</strong><br><code>{row.name}</code></td>
+                                        <td>
+                                            <f:if condition="{row.field.originalKnown}">
+                                                <f:then><f:render section="Value" arguments="{value: row.field.original}" /></f:then>
+                                                <f:else><em><f:translate key="{ll}dialog.originalUnknown" /></em></f:else>
+                                            </f:if>
+                                        </td>
+                                        <td><f:render section="Value" arguments="{value: row.field.live}" /></td>
+                                        <td><f:render section="Value" arguments="{value: row.field.workspace}" /></td>
+                                        <f:if condition="!{accessProblem}">
+                                            <td>
+                                                <f:render section="Decision" arguments="{row: row, ll: ll, editUrl: editUrl}" />
+                                            </td>
+                                        </f:if>
+                                    </tr>
+                                </f:for>
+                            </tbody>
+                        </table>
+                    </div>
+                    <f:if condition="!{accessProblem}">
+                        <p class="text-body-secondary"><f:translate key="{ll}dialog.stageHint" /></p>
+                        <button type="submit" class="btn btn-primary"><f:translate key="{ll}dialog.submit" /></button>
+                    </f:if>
+                </form>
+            </f:then>
+            <f:else>
+                <f:be.infobox state="0"><f:translate key="{ll}dialog.nothingToResolve" /></f:be.infobox>
+            </f:else>
+        </f:if>
+    </f:if>
+</f:section>
+
+<f:section name="Value">
+    <f:if condition="{value} === null">
+        <f:then><em>NULL</em></f:then>
+        <f:else><pre class="mb-0" style="white-space: pre-wrap">{value}</pre></f:else>
+    </f:if>
+</f:section>
+
+<f:section name="Decision">
+    <f:variable name="inputName" value="decisions[{row.name}]" />
+    <div class="form-check">
+        <input class="form-check-input" type="radio" name="{inputName}" value="" id="decision-{row.name}-none" checked>
+        <label class="form-check-label" for="decision-{row.name}-none"><f:translate key="{ll}dialog.choice.undecided" /></label>
+    </div>
+    <div class="form-check">
+        <input class="form-check-input" type="radio" name="{inputName}" value="workspace" id="decision-{row.name}-workspace">
+        <label class="form-check-label" for="decision-{row.name}-workspace"><f:translate key="{ll}dialog.choice.workspace" /></label>
+    </div>
+    <f:if condition="{row.field.onlyKeepWorkspace}">
+        <f:then>
+            <p class="text-body-secondary mb-1"><f:translate key="{ll}dialog.inlineHint" /></p>
+            <a href="{editUrl}" target="_top"><f:translate key="{ll}dialog.editRecord" /></a>
+        </f:then>
+        <f:else>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="{inputName}" value="live" id="decision-{row.name}-live">
+                <label class="form-check-label" for="decision-{row.name}-live"><f:translate key="{ll}dialog.choice.live" /></label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
+                <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
+            </div>
+            <textarea class="form-control mt-1" name="manual[{row.name}]" rows="2">{row.field.workspace}</textarea>
+        </f:else>
+    </f:if>
+</f:section>
+
+</html>

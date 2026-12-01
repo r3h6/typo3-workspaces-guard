@@ -1,0 +1,58 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <f:variable name="ll" value="LLL:EXT:workspaces_guard/Resources/Private/Language/locallang.xlf:" />
+    <h1><f:translate key="LLL:EXT:workspaces_guard/Resources/Private/Language/locallang_mod.xlf:mlang_tabs_tab" /></h1>
+    <f:if condition="{versions}">
+        <f:then>
+            <p><f:translate key="{ll}overview.intro" /></p>
+            <div class="table-fit">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th><f:translate key="{ll}overview.record" /></th>
+                            <th><f:translate key="{ll}overview.workspace" /></th>
+                            <th><f:translate key="{ll}overview.fields" /></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <f:for each="{versions}" as="row">
+                            <tr>
+                                <td>
+                                    <core:iconForRecord table="{row.version.table}" row="{uid: row.version.versionUid}" />
+                                    {row.recordTitle}
+                                    <span class="text-body-secondary">({row.tableTitle} {row.version.liveUid})</span>
+                                </td>
+                                <td>{row.workspaceTitle}</td>
+                                <td>
+                                    <f:if condition="{row.version.state.unverifiable}">
+                                        <f:then><em><f:translate key="{ll}overview.unverifiable" /></em></f:then>
+                                        <f:else>{row.fieldLabels}</f:else>
+                                    </f:if>
+                                </td>
+                                <td class="col-control">
+                                    <a class="btn btn-default" href="{row.resolveUrl}" data-workspacesguard-resolve="{row.recordTitle}">
+                                        <core:icon identifier="actions-code-merge" />
+                                        <f:translate key="{ll}overview.resolve" />
+                                    </a>
+                                </td>
+                            </tr>
+                        </f:for>
+                    </tbody>
+                </table>
+            </div>
+        </f:then>
+        <f:else>
+            <f:be.infobox state="0"><f:translate key="{ll}overview.empty" /></f:be.infobox>
+        </f:else>
+    </f:if>
+</f:section>
+
+</html>

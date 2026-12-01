@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="EXT:workspaces_guard/Resources/Private/Language/locallang_mod.xlf" product-name="workspaces_guard">
+        <body>
+            <trans-unit id="mlang_tabs_tab">
+                <source>Workspace conflicts</source>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tablabel">
+                <source>Workspace conflicts</source>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tabdescr">
+                <source>Workspace versions that cannot be published until their conflicts with live are resolved.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

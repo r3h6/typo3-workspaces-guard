@@ -30,7 +30,9 @@ original value, the current live value and the workspace value.
 
 ### Requirement: Resolve by taking the live value
 Choosing "take live" for a field SHALL set the version's field to the current
-live value and remove the conflict of that field.
+live value and remove the conflict of that field. Inline and file fields SHALL
+offer only "keep workspace" and a link to edit the record, because their
+content lives in child records that are resolved on their own versions.
 
 #### Scenario: Take live
 - **GIVEN** field Y of the version of A in W is in conflict with live Y = "c"

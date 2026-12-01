@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace R3H6\WorkspacesGuard\Tests\Functional\Domain\Service;
+
+use PHPUnit\Framework\Attributes\Test;
+use R3H6\WorkspacesGuard\Domain\Model\AccessProblem;
+use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
+use R3H6\WorkspacesGuard\Domain\Model\Resolution;
+use R3H6\WorkspacesGuard\Domain\Model\VersionState;
+use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
+use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
+use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
+use R3H6\WorkspacesGuard\Domain\Service\VersionStateService;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Workspaces\Service\StagesService;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+final class ConflictResolverTest extends FunctionalTestCase
+{
+    protected array $coreExtensionsToLoad = ['workspaces'];
+
+    protected array $testExtensionsToLoad = ['r3h6/workspaces-guard'];
+
+    private BackendUserAuthentication $user;
+
+    #[Test]
+    public function resolvesConflictsFieldByField(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/Scenario.csv');
+        $this->user = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->user);
+        $resolver = $this->get(ConflictResolver::class);
+
+        $this->user->setWorkspace(1);
+        $this->process(['tt_content' => [10 => ['header' => 'WS header', 'subheader' => 'WS sub', 'bodytext' => 'WS text', 'header_link' => 'ws-link']]]);
+        $version = $this->versionUid(1, 10);
+        $this->inLive(['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub', 'bodytext' => 'Live text 2', 'header_link' => 'live-link']]]);
+        $conflicts = $this->state($version)->conflicts;
+        sort($conflicts);
+        self::assertSame(['bodytext', 'header', 'header_link', 'subheader'], $conflicts, 'four conflicts before resolving');
+
+        // Take live and keep workspace together: content changes, review restarts
+        $this->setStage($version, StagesService::STAGE_PUBLISH_ID);
+        $resolver->resolve('tt_content', $version, [
+            new FieldDecision('header', Resolution::TakeLive),
+            new FieldDecision('subheader', Resolution::KeepWorkspace),
+        ], $this->user);
+        $row = $this->row($version);
+        self::assertSame('Live header', $row['header'], 'take live: version has the live value');
+        self::assertSame('WS sub', $row['subheader'], 'keep workspace: version keeps its value');
+        self::assertSame(0, (int)$row['t3ver_stage'], 'stage after resolving content: editing');
+        self::assertNotContains('header', $this->state($version)->conflicts, 'take live: no conflict');
+        self::assertNotContains('subheader', $this->state($version)->conflicts, 'keep workspace: no conflict');
+
+        // Keep workspace only: stage kept
+        $this->setStage($version, StagesService::STAGE_PUBLISH_ID);
+        $resolver->resolve('tt_content', $version, [new FieldDecision('bodytext', Resolution::KeepWorkspace)], $this->user);
+        self::assertSame(StagesService::STAGE_PUBLISH_ID, (int)$this->row($version)['t3ver_stage'], 'stage kept after keep workspace only');
+        self::assertNotContains('bodytext', $this->state($version)->conflicts, 'keep workspace only: no conflict');
+
+        // Manual value
+        $resolver->resolve('tt_content', $version, [new FieldDecision('header_link', Resolution::Manual, 'manual-link')], $this->user);
+        self::assertSame('manual-link', $this->row($version)['header_link'], 'edit manually: version has the entered value');
+        self::assertSame([], $this->state($version)->conflicts, 'all conflicts resolved');
+
+        // Live changes again after resolving
+        $this->inLive(['tt_content' => [10 => ['subheader' => 'Live sub 2']]]);
+        self::assertSame(['subheader'], $this->state($version)->conflicts, 'keep workspace: conflict again after live changes the field again');
+
+        // Unverifiable version: deciding all differing fields
+        $this->process(['tt_content' => [11 => ['header' => 'WS second', 'bodytext' => 'WS other text']]]);
+        $unverifiable = $this->versionUid(1, 11);
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')->delete('sys_history', ['recuid' => $unverifiable, 'tablename' => 'tt_content']);
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->update('tt_content', [VersionStateRepository::COLUMN => null], ['uid' => $unverifiable]);
+        $this->get(VersionStateService::class)->recompute('tt_content', $unverifiable);
+        self::assertTrue($this->state($unverifiable)->unverifiable, 'tt_content:11 version without history is unverifiable');
+        $fieldsToResolve = $resolver->fieldsToResolve('tt_content', $unverifiable);
+        sort($fieldsToResolve);
+        self::assertSame(['bodytext', 'header'], $fieldsToResolve, 'unverifiable: every field that differs from live is listed');
+        try {
+            $resolver->resolve('tt_content', $unverifiable, [new FieldDecision('header', Resolution::KeepWorkspace)], $this->user);
+            self::fail('unverifiable: deciding only some differing fields is rejected');
+        } catch (\InvalidArgumentException) {
+        }
+        $resolver->resolve('tt_content', $unverifiable, [
+            new FieldDecision('header', Resolution::KeepWorkspace),
+            new FieldDecision('bodytext', Resolution::TakeLive),
+        ], $this->user);
+        $state = $this->state($unverifiable);
+        self::assertFalse($state->unverifiable, 'deciding all differing fields: not unverifiable');
+        self::assertSame(['header' => 'Second'], $state->changed, 'deciding all differing fields: kept field is a workspace change');
+        self::assertSame('Other text', $this->row($unverifiable)['bodytext'], 'deciding all differing fields: taken field equals live');
+
+        // Access: only in the version's workspace with edit access to the record
+        $editor = $this->setUpBackendUser(2);
+        $editor->setWorkspace(1);
+        self::assertNull($resolver->accessProblem('tt_content', $version, $editor), 'editor in workspace 1 may resolve tt_content:10');
+        $editor->setWorkspace(2);
+        self::assertSame(AccessProblem::OtherWorkspace, $resolver->accessProblem('tt_content', $version, $editor), 'editor in workspace 2 must switch to workspace 1');
+        $this->assertResolveDenied($resolver, $version, $editor, 'editor in workspace 2');
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 1], ['uid' => 1]);
+        $editor->setWorkspace(1);
+        self::assertSame(AccessProblem::NoEditAccess, $resolver->accessProblem('tt_content', $version, $editor), 'editor without content edit permission on page 1');
+        $this->assertResolveDenied($resolver, $version, $editor, 'editor without content edit permission on page 1');
+    }
+
+    private function assertResolveDenied(ConflictResolver $resolver, int $version, BackendUserAuthentication $user, string $case): void
+    {
+        $stateBefore = $this->state($version);
+        try {
+            $resolver->resolve('tt_content', $version, [new FieldDecision('subheader', Resolution::KeepWorkspace)], $user);
+            self::fail($case . ': resolving is denied');
+        } catch (AccessDeniedException) {
+        }
+        self::assertEquals($stateBefore, $this->state($version), $case . ': state of tt_content:' . $version . ' is unchanged');
+    }
+
+    private function inLive(array $data): void
+    {
+        $workspace = $this->user->workspace;
+        $this->user->setWorkspace(0);
+        $this->process($data);
+        $this->user->setWorkspace($workspace);
+    }
+
+    private function process(array $data, array $commands = []): void
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start($data, $commands, $this->user);
+        $dataHandler->process_datamap();
+        $dataHandler->process_cmdmap();
+        self::assertSame([], $dataHandler->errorLog, 'DataHandler errors');
+    }
+
+    private function setStage(int $uid, int $stage): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->update('tt_content', ['t3ver_stage' => $stage], ['uid' => $uid]);
+    }
+
+    private function versionUid(int $workspace, int $liveUid): int
+    {
+        return (int)BackendUtility::getWorkspaceVersionOfRecord($workspace, 'tt_content', $liveUid, 'uid')['uid'];
+    }
+
+    private function state(int $uid): ?VersionState
+    {
+        return $this->get(VersionStateRepository::class)->find('tt_content', $uid);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(int $uid): array
+    {
+        return $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')
+            ->executeQuery('SELECT * FROM tt_content WHERE uid = ?', [$uid])->fetchAssociative() ?: [];
+    }
+}
