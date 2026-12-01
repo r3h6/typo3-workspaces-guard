@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
+use TYPO3\CMS\Core\Versioning\VersionState as CoreVersionState;
 
 /**
  * Finds the conflicting and unverifiable versions from their stored state.
@@ -74,6 +75,8 @@ final readonly class ConflictingVersions
             ->where(
                 $queryBuilder->expr()->isNotNull(VersionStateRepository::COLUMN),
                 $queryBuilder->expr()->gt('t3ver_oid', 0),
+                // Core turns a modified version into a delete placeholder without touching the state column.
+                $queryBuilder->expr()->eq('t3ver_state', $queryBuilder->createNamedParameter(CoreVersionState::DEFAULT_STATE->value, Connection::PARAM_INT)),
                 $queryBuilder->expr()->in('t3ver_wsid', $queryBuilder->createNamedParameter($workspaceIds, Connection::PARAM_INT_ARRAY))
             );
         if ($liveUid !== null) {

@@ -47,6 +47,13 @@ final class ConflictingVersionsTest extends FunctionalTestCase
         $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 0], ['uid' => 1]);
         $editor = $this->setUpBackendUser(2);
         self::assertSame([], $this->keys($repository->findFor($editor)), 'editor who cannot see page 1');
+
+        $admin->setWorkspace(2);
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['tt_content' => [11 => ['delete' => 1]]], $admin);
+        $dataHandler->process_cmdmap();
+        self::assertSame([], $dataHandler->errorLog, 'DataHandler errors deleting tt_content:11 in workspace 2');
+        self::assertSame(['1:tt_content:10'], $this->keys($repository->findFor($admin)), 'conflicting version of tt_content:11 turned into a delete placeholder is not listed');
     }
 
     /**
