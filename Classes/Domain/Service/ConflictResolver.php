@@ -131,7 +131,7 @@ final readonly class ConflictResolver
                 Resolution::KeepWorkspace => null,
             };
             if ($decision->resolution !== Resolution::KeepWorkspace) {
-                $data[$decision->field] = (string)$value;
+                $data[$decision->field] = $value;
             }
         }
         if ($data !== []) {
@@ -146,7 +146,7 @@ final readonly class ConflictResolver
     }
 
     /**
-     * @param array<string, string> $data
+     * @param array<string, string|null> $data NULL for a nullable field whose live value is NULL
      */
     private function saveInWorkspace(string $table, int $versionUid, array $data, BackendUserAuthentication $user): void
     {

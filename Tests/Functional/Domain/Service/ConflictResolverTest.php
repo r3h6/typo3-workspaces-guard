@@ -98,6 +98,15 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertSame(['header' => 'Second'], $state->changed, 'deciding all differing fields: kept field is a workspace change');
         self::assertSame('Other text', $this->row($unverifiable)['bodytext'], 'deciding all differing fields: taken field equals live');
 
+        // Take live keeps NULL distinct from the empty string
+        $this->inLive(['sys_file_reference' => [1 => ['description' => 'Old description']]]);
+        $this->process(['sys_file_reference' => [1 => ['description' => 'WS description']]]);
+        $reference = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'sys_file_reference', 1, 'uid')['uid'];
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_reference')->update('sys_file_reference', ['description' => null], ['uid' => 1]);
+        $resolver->resolve('sys_file_reference', $reference, [new FieldDecision('description', Resolution::TakeLive)], $this->user);
+        self::assertNull(BackendUtility::getRecord('sys_file_reference', $reference, 'description', '', false)['description'], 'take live NULL: version has NULL, not the empty string');
+        self::assertArrayNotHasKey('description', $this->get(VersionStateRepository::class)->find('sys_file_reference', $reference)->changed, 'take live NULL: field is no workspace change');
+
         // Access: only in the version's workspace with edit access to the record
         $editor = $this->setUpBackendUser(2);
         $editor->setWorkspace(1);
