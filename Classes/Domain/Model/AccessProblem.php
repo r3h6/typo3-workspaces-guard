@@ -11,4 +11,5 @@ enum AccessProblem: string
 {
     case OtherWorkspace = 'otherWorkspace';
     case NoEditAccess = 'noEditAccess';
+    case NoFieldAccess = 'noFieldAccess';
 }

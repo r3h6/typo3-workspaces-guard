@@ -102,6 +102,8 @@ final class ConflictResolverTest extends FunctionalTestCase
         $editor = $this->setUpBackendUser(2);
         $editor->setWorkspace(1);
         self::assertNull($resolver->accessProblem('tt_content', $version, $editor), 'editor in workspace 1 may resolve tt_content:10');
+        $this->assertResolveDenied($resolver, $version, $editor, 'editor without access to the exclude field tt_content.subheader');
+        $resolver->resolve('tt_content', $version, [new FieldDecision('header', Resolution::KeepWorkspace)], $editor);
         $editor->setWorkspace(2);
         self::assertSame(AccessProblem::OtherWorkspace, $resolver->accessProblem('tt_content', $version, $editor), 'editor in workspace 2 must switch to workspace 1');
         $this->assertResolveDenied($resolver, $version, $editor, 'editor in workspace 2');

@@ -102,6 +102,11 @@ final readonly class ConflictResolver
         if ($accessProblem !== null) {
             throw new AccessDeniedException($accessProblem, sprintf('User %d cannot resolve %s:%d', (int)$user->getUserId(), $table, $versionUid));
         }
+        foreach ($decisions as $decision) {
+            if (!$this->mayEditField($table, $decision->field, $user)) {
+                throw new AccessDeniedException(AccessProblem::NoFieldAccess, sprintf('User %d cannot edit field %s.%s', (int)$user->getUserId(), $table, $decision->field));
+            }
+        }
         $liveUid = $this->liveUid($table, $versionUid);
         $fields = $this->comparableFieldsFactory->forTable($table);
         $liveValues = $this->recordValues->of($table, $liveUid, $fields);
@@ -151,6 +156,18 @@ final readonly class ConflictResolver
         if ($dataHandler->errorLog !== []) {
             throw new \RuntimeException(implode(PHP_EOL, $dataHandler->errorLog), 1764500006);
         }
+    }
+
+    /**
+     * "Keep workspace" writes no content, so DataHandler does not check the
+     * field access; check it here for every decided field.
+     */
+    private function mayEditField(string $table, string $field, BackendUserAuthentication $user): bool
+    {
+        $schema = $this->tcaSchemaFactory->get($table);
+        return !$schema->hasField($field)
+            || !$schema->getField($field)->supportsAccessControl()
+            || $user->check('non_exclude_fields', $table . ':' . $field);
     }
 
     private function isInlineField(string $table, string $field): bool
