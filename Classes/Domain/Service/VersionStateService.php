@@ -168,7 +168,7 @@ final readonly class VersionStateService
 
     /**
      * The recorded changes of the version; for a version without state they
-     * are taken from its history. Without history, or with relation fields
+     * are taken from its history. Without complete history, or with relation fields
      * that history cannot attribute, the changes are unknown.
      *
      * @param array<string, string|null> $versionValues
@@ -182,7 +182,7 @@ final readonly class VersionStateService
             return $state->changed;
         }
         $originals = $this->versionHistory->originals($table, $versionUid);
-        if ($originals === []) {
+        if ($originals === null || $originals === []) {
             return null;
         }
         $changed = [];

@@ -25,6 +25,7 @@ final class VersionHistoryTest extends FunctionalTestCase
             $history->originals('tt_content', 12),
             'earliest original per field of version tt_content:12, as strings, ignoring the insert row, live history and other tables'
         );
-        self::assertSame([], $history->originals('tt_content', 99), 'no history for tt_content:99');
+        self::assertNull($history->originals('tt_content', 99), 'no history for tt_content:99');
+        self::assertNull($history->originals('tt_content', 13), 'history of tt_content:13 lost its insert row, so earlier changes may be missing');
     }
 }

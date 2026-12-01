@@ -10,3 +10,4 @@
 ,3,120,2,"BE",1,12,"tt_content",1,"{""oldRecord"":{""header"":""WS 1"",""bodytext"":""Live text"",""hidden"":0},""newRecord"":{""header"":""WS 2"",""bodytext"":""WS text"",""hidden"":1}}"
 ,4,130,2,"BE",1,10,"tt_content",0,"{""oldRecord"":{""header"":""Older live""},""newRecord"":{""header"":""Intro""}}"
 ,5,140,2,"BE",1,12,"pages",1,"{""oldRecord"":{""title"":""Other table""},""newRecord"":{""title"":""x""}}"
+,6,150,2,"BE",1,13,"tt_content",1,"{""oldRecord"":{""bodytext"":""Live text""},""newRecord"":{""bodytext"":""x""}}"

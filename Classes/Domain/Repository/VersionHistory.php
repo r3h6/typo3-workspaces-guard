@@ -17,29 +17,38 @@ final readonly class VersionHistory
 
     /**
      * The value each field held before its first change in the version, as
-     * database string representation.
+     * database string representation. Null if the history no longer reaches
+     * back to the creation of the version: garbage collection removes the
+     * oldest rows first, so changes may be missing once the insert row is
+     * gone.
      *
-     * @return array<string, string|null>
+     * @return array<string, string|null>|null
      */
-    public function originals(string $table, int $versionUid): array
+    public function originals(string $table, int $versionUid): ?array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_history');
         $rows = $queryBuilder
-            ->select('history_data')
+            ->select('actiontype', 'history_data')
             ->from('sys_history')
             ->where(
                 $queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter($table)),
                 $queryBuilder->expr()->eq('recuid', $queryBuilder->createNamedParameter($versionUid, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq('actiontype', $queryBuilder->createNamedParameter(RecordHistoryStore::ACTION_MODIFY, Connection::PARAM_INT))
+                $queryBuilder->expr()->in('actiontype', $queryBuilder->createNamedParameter([RecordHistoryStore::ACTION_ADD, RecordHistoryStore::ACTION_MODIFY], Connection::PARAM_INT_ARRAY))
             )
             ->orderBy('tstamp')
             ->addOrderBy('uid')
             ->executeQuery()
-            ->fetchFirstColumn();
+            ->fetchAllAssociative();
+        if (!in_array(RecordHistoryStore::ACTION_ADD, array_map(intval(...), array_column($rows, 'actiontype')), true)) {
+            return null;
+        }
 
         $originals = [];
-        foreach ($rows as $historyData) {
-            $oldRecord = json_decode($historyData, true, 512, JSON_THROW_ON_ERROR)['oldRecord'] ?? [];
+        foreach ($rows as $row) {
+            if ((int)$row['actiontype'] !== RecordHistoryStore::ACTION_MODIFY) {
+                continue;
+            }
+            $oldRecord = json_decode($row['history_data'], true, 512, JSON_THROW_ON_ERROR)['oldRecord'] ?? [];
             foreach ($oldRecord as $field => $value) {
                 if (!array_key_exists($field, $originals)) {
                     $originals[$field] = $value === null ? null : (string)$value;
