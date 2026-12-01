@@ -20,7 +20,9 @@ const testRule = change => `Tests: run them only when this step changed code (an
 When code changed, run only the affected tests: the test classes you added or changed plus those that reference a class you touched (\`grep -rlw <ClassName> Tests/\`). Run them by class name, the functional ones in parallel: \`.Build/bin/phpunit -c Build/UnitTests.xml --filter '<ClassA|ClassB>'\` and \`.Build/bin/paratest -c Build/FunctionalTests.xml --processes=$(nproc) --filter '<ClassA|ClassB>'\`.
 Run the full suites instead only when the affected set cannot be bounded: you changed Configuration/, ext_*.php, ext_tables.sql, composer.json, Build/, Tests/Support/ or a test fixture, or more than 40 test classes are affected. Then run \`composer test:unit\` and \`composer test:functional\` (paratest, parallel), never the serial \`test:functional:serial\` or bare phpunit on the whole functional suite. The full functional run takes about 12 minutes, longer than a foreground command may last: start \`composer test:functional > /tmp/functional-${change}.log 2>&1; echo "exit=$?" >> /tmp/functional-${change}.log\` in the background, then repeat the foreground command \`timeout 540 bash -c 'until grep -q "^exit=" /tmp/functional-${change}.log; do sleep 15; done'\` until the log has its exit line. Never report or finish while a test run is still going.
 A commit containing code requires the tests chosen this way to have passed on exactly the staged content, after your last code edit; if any fail, do not commit. Do not rerun them unless code changed since the green run. In testResults, name which tests ran (affected classes or full suites) and the summary line of each run.`
-const workdirRule = worktree => `Work only in the git worktree ${worktree}: start every Bash command with \`cd ${worktree} &&\`, use absolute paths under it for Read, Edit and Write, and never change files under ${PROJECT} outside it. Run all tooling (php, composer, openspec, phpunit) from the worktree.`
+// Skills are untracked symlinks into the gitignored .agents/, so worktrees lack them; read them from the main checkout.
+const SKILLS = `${PROJECT}/.claude/skills`
+const workdirRule = worktree => `Work only in the git worktree ${worktree}: start every Bash command with \`cd ${worktree} &&\`, use absolute paths under it for Read, Edit and Write, and never change files under ${PROJECT} outside it. The only exception: read skill files under ${SKILLS}/ (they are not in the worktree), but never change them. Run all tooling (php, composer, openspec, phpunit) from the worktree.`
 const gitRules = branch => `Commit in the worktree on branch ${branch} with the TYPO3 message format from AGENTS.md, matching the style of \`git log -8\`. Stage only files belonging to this step. End the message with the Co-Authored-By line naming the model you are running as, e.g. "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" or "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"; use the attribution line from your system instructions when present. Never pass --no-verify and never touch Change-Id. Do not push, merge or switch branches.`
 const AUTONOMY_RULE = `Run autonomously: the OpenSpec skills tell you to pause and ask the user; here nobody answers. When a decision is open, pick the simplest option consistent with the change's design and record it in its design.md. When you are truly blocked, stop and return ok=false with the reason instead of asking.`
 const BREAKING_RULE = `Before committing, decide whether the commit is breaking: per AGENTS.md, it removes or changes a public PHP API, the extension's public API, TCA, the database schema, or configuration; or the change's proposal or tasks mark it **BREAKING**. If so, prefix the summary with "[!!!]" (e.g. "[!!!][TASK] Implement <change>") and return breaking=true.`
@@ -71,6 +73,8 @@ const FINDINGS = {
 
 // --- Prepare -------------------------------------------------------------
 phase('Prepare')
+// Reject a malformed argument before the agent creates a branch and worktree for it.
+if (args && !CHANGE_NAME.test(args)) return { status: 'aborted', step: 'prepare', reason: `not a change name: "${args}"; pass the bare directory name under openspec/changes/` }
 const prep = await agent(
   `Prepare to ship an OpenSpec change on its own branch and worktree. Requested change: ${args ? `"${args}"` : '(none given)'}. Work in ${PROJECT}, which must be on branch main.
 1. Inspect \`git status --porcelain --untracked-files=all\`. Allowed uncommitted files are those under openspec/changes/<name>/ (excluding openspec/changes/archive/) and TODO.md. If anything else is uncommitted, fail before committing anything.
@@ -89,7 +93,7 @@ Commit with the TYPO3 message format from AGENTS.md, matching the style of \`git
       type: 'object',
       properties: {
         ok: { type: 'boolean' },
-        change: { type: 'string', pattern: CHANGE_NAME.source, description: 'bare change name, the directory under openspec/changes/ (e.g. "add-record-copy"), not a sentence' },
+        change: { type: 'string', pattern: '^(?:[a-z0-9][a-z0-9-]*)?$', description: 'bare change name, the directory under openspec/changes/ (e.g. "add-record-copy"), not a sentence; empty if ok is false and no change was resolved' },
         branch: { type: 'string' },
         worktree: { type: 'string' },
         baseSha: { type: 'string' },
@@ -117,7 +121,7 @@ log(`Shipping ${change} on ${branch} in ${worktree} from ${prep.baseSha.slice(0,
 // --- Implement -----------------------------------------------------------
 phase('Implement')
 const impl = await agent(
-  `Implement the OpenSpec change "${change}" by following .claude/skills/openspec-apply-change/SKILL.md (read it first). ${WORKDIR_RULE} ${AUTONOMY_RULE} Update spec, design and tasks artifacts when implementation reveals they were wrong.
+  `Implement the OpenSpec change "${change}" by following ${SKILLS}/openspec-apply-change/SKILL.md (read it first). ${WORKDIR_RULE} ${AUTONOMY_RULE} Update spec, design and tasks artifacts when implementation reveals they were wrong.
 Work through every task and tick it off at the sourcePath and line that \`openspec instructions apply --change "${change}" --json\` returns. Add out-of-scope discoveries to TODO.md as the AGENTS.md workflow describes.
 When all tasks are done and tests pass, make exactly one commit "[TASK] Implement ${change}" (prefixed "[!!!]" when breaking) containing code, tests, TODO.md and the change artifacts. ${TEST_RULE} ${BREAKING_RULE} ${GIT_RULES}
 If you cannot finish all tasks or get the tests green, do not commit; return ok=false and explain what blocks you.`,
@@ -130,13 +134,15 @@ log(`Implemented in ${impl.sha.slice(0, 7)}`)
 phase('Review')
 const review = await agent(
   `Review the implementation of OpenSpec change "${change}" for correctness bugs. ${WORKDIR_RULE}
-Invoke the Skill tool with skill "code-review" and args "high", and apply it to the commit range ${range} (\`git diff ${range}\`), not to the clean working tree. The change's artifacts are in openspec/changes/${change}/. Do not pass --fix or --comment, do not call ReportFindings, and change nothing.
-Return the skill's verified findings in the requested schema: keep its severity (important, pre_existing or nit), map its summary to summary and its failure scenario to failureScenario. An empty list is a valid answer.`,
+Invoke the Skill tool with skill "code-review" and args "high ${range}". Review exactly the commit range ${range} (\`git diff ${range}\`): if the skill picks a different base or diffs the working tree, override it with that range. The change's artifacts are in openspec/changes/${change}/. Do not pass --fix or --comment, do not call ReportFindings, and change nothing.
+Return all of the skill's findings in the requested schema: keep its severity (important, pre_existing or nit), map its summary to summary and its failure scenario to failureScenario. An empty list is a valid answer.`,
   { label: `review:${change}`, model: 'opus', effort: 'high', schema: FINDINGS },
 )
 if (!review) return { status: 'aborted', step: 'review', change, branch, worktree, implementSha: impl.sha, reason: 'reviewer failed' }
 const important = review.findings.filter(f => f.severity === 'important')
-const skipped = review.findings.length - important.length
+// Not fixed here, but returned in full so they can be triaged into TODO.md.
+const deferred = review.findings.filter(f => f.severity !== 'important')
+const skipped = deferred.length
 log(`${important.length} important finding(s); ${skipped} pre-existing or nit finding(s) not fixed`)
 
 // --- Fix -----------------------------------------------------------------
@@ -162,7 +168,7 @@ log(`${fixed.length} fixed, ${fixes.length - fixed.length} rejected`)
 // --- Align ---------------------------------------------------------------
 phase('Align')
 const align = await agent(
-  `Verify the implementation of OpenSpec change "${change}" (\`git diff ${range}\`) by following .claude/skills/openspec-verify-change/SKILL.md (read it first). ${WORKDIR_RULE} ${AUTONOMY_RULE}
+  `Verify the implementation of OpenSpec change "${change}" (\`git diff ${range}\`) by following ${SKILLS}/openspec-verify-change/SKILL.md (read it first). ${WORKDIR_RULE} ${AUTONOMY_RULE}
 Then align the change's artifacts (proposal, design, delta specs, tasks under openspec/changes/${change}/) with what was actually built, including the review fixes: describe the implemented behaviour, decisions and edge cases; keep requirement and scenario structure valid (\`openspec validate "${change}"\` must pass). Do not touch code, tests or anything outside openspec/changes/${change}/.
 If verification shows a requirement the code does not implement (a gap, not a wording difference), change nothing and return ok=false naming it.
 If anything changed, commit it as "[DOCS] Align ${change} specs with implementation" with a body listing what was aligned. If nothing needed changing, do not commit and return ok=true with an empty sha. Do not run tests. ${GIT_RULES}`,
@@ -191,7 +197,7 @@ return {
   branch,
   commits: { base: prep.baseSha, implement: impl.sha, fixes: fixed.map(f => f.sha), align: align.sha || null, archive: archive.sha },
   breaking: Boolean(impl.breaking || fixes.some(f => f.breaking)),
-  review: { important: important.length, fixed: fixed.length, rejected: fixes.length - fixed.length, skippedNonImportant: skipped, outcomes: fixes.map(f => `${f.sha ? f.sha.slice(0, 7) : 'rejected'}: ${f.finding}`) },
+  review: { important: important.length, fixed: fixed.length, rejected: fixes.length - fixed.length, skippedNonImportant: skipped, outcomes: fixes.map(f => `${f.sha ? f.sha.slice(0, 7) : 'rejected'}: ${f.finding}`), deferred },
   testResults: fixed.at(-1)?.testResults ?? impl.testResults,
   implementation: impl.summary,
   archive: archive.summary,
