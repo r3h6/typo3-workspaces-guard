@@ -11,6 +11,7 @@ use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
 use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
+use R3H6\WorkspacesGuard\Domain\Service\VersionReadAccess;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
@@ -32,6 +33,7 @@ final readonly class ResolveController
 
     public function __construct(
         private ConflictResolver $conflictResolver,
+        private VersionReadAccess $versionReadAccess,
         private ModuleTemplateFactory $moduleTemplateFactory,
         private TcaSchemaFactory $tcaSchemaFactory,
         private UriBuilder $uriBuilder,
@@ -42,7 +44,7 @@ final readonly class ResolveController
         $view = $this->moduleTemplateFactory->create($request);
         $table = (string)($request->getQueryParams()['table'] ?? '');
         $versionUid = $this->versionUid($table, (int)($request->getQueryParams()['uid'] ?? 0));
-        if ($versionUid === null) {
+        if ($versionUid === null || !$this->mayRead($table, $versionUid)) {
             $view->addFlashMessage($this->translate('dialog.noVersion'), '', ContextualFeedbackSeverity::INFO);
             return $view->renderResponse('Resolve');
         }
@@ -116,6 +118,12 @@ final readonly class ResolveController
         }
         $version = BackendUtility::getWorkspaceVersionOfRecord((int)$this->getBackendUser()->workspace, $table, $uid, 'uid');
         return $version === false ? null : (int)$version['uid'];
+    }
+
+    private function mayRead(string $table, int $versionUid): bool
+    {
+        $version = BackendUtility::getRecord($table, $versionUid, 'pid,t3ver_oid,t3ver_wsid', '', false);
+        return $version !== null && $this->versionReadAccess->maySeeVersion($this->getBackendUser(), $table, $version);
     }
 
     private function fieldLabel(string $table, string $field): string

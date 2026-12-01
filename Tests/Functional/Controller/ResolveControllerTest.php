@@ -12,6 +12,7 @@ use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -58,6 +59,22 @@ final class ResolveControllerTest extends FunctionalTestCase
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
         self::assertStringContainsString('Workspace one', $body, 'read-only dialog names the workspace to switch to');
         self::assertStringNotContainsString('name="decisions[', $body, 'read-only dialog for an editor in workspace 2 has no decisions');
+        self::assertStringContainsString('Live sub 2', $body, 'read-only dialog shows the values to an editor who may read the version');
+
+        $connectionPool = $this->get(ConnectionPool::class);
+        $denials = [
+            'editor without access to workspace 1' => ['sys_workspace', ['members' => ''], ['members' => 'be_users_2'], 1],
+            'editor without access to tt_content' => ['be_groups', ['tables_select' => 'pages', 'tables_modify' => 'pages'], ['tables_select' => 'pages,tt_content,sys_file_reference,sys_category', 'tables_modify' => 'pages,tt_content,sys_file_reference'], 1],
+            'editor who cannot see page 1' => ['pages', ['perms_group' => 0], ['perms_group' => 31], 1],
+        ];
+        foreach ($denials as $case => [$table, $denied, $restored, $uid]) {
+            $connectionPool->getConnectionForTable($table)->update($table, $denied, ['uid' => $uid]);
+            $this->enterBackend(2, 2);
+            $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
+            self::assertStringNotContainsString('Live sub 2', $body, $case . ': dialog shows no live value');
+            self::assertStringNotContainsString('WS sub', $body, $case . ': dialog shows no workspace value');
+            $connectionPool->getConnectionForTable($table)->update($table, $restored, ['uid' => $uid]);
+        }
     }
 
     private function enterBackend(int $userUid, int $workspace): BackendUserAuthentication
