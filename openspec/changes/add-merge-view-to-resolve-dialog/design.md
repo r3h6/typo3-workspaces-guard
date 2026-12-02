@@ -119,7 +119,9 @@ three-way and the two-way merge work on these pairs.
 Fields of TCA type `input` and `text` (rich text included) whose workspace
 and live values are both not NULL. A known original value that is NULL
 counts as empty text (three-way merge); only an unknown original makes the
-merge two-way. Everything else keeps the current
+merge two-way. A text field whose original, workspace or live value
+is not valid UTF-8 (legacy Latin-1 bytes) is not merged, because the chunks
+cannot be encoded as JSON for the script. Everything else keeps the current
 radio buttons; inline and file fields keep their hint and link.
 
 ### Decisions in the form
