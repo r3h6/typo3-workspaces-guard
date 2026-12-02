@@ -52,9 +52,13 @@ final class ConflictResolverTest extends FunctionalTestCase
         $connection->update('tt_content', ['subheader' => "WS Gr\xfc\xdfe"], ['uid' => $version]);
         $connection->update('tt_content', ['subheader' => "Live Gr\xfc\xdfe"], ['uid' => 10]);
         $merges = [];
+        $richText = [];
         foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
             $merges[$field->field] = $field->merge;
+            $richText[$field->field] = $field->richText;
         }
+        self::assertFalse($richText['header'], 'input field header of CType textpic is no rich text');
+        self::assertTrue($richText['bodytext'], 'bodytext of CType textpic is rich text through columnsOverrides');
         self::assertSame('WS text 2', implode('', array_map(static fn(MergeChunk $chunk): ?string => $chunk->result, $merges['bodytext']?->chunks ?? [])), 'text field bodytext: merge takes the workspace and the live change');
         self::assertTrue($merges['header']?->hasConflicts(), 'input field header: merge has a conflict chunk');
         self::assertNull($merges['header_link'], 'link field header_link: no merge');
@@ -116,6 +120,11 @@ final class ConflictResolverTest extends FunctionalTestCase
         $fieldsToResolve = $resolver->fieldsToResolve('tt_content', $unverifiable);
         sort($fieldsToResolve);
         self::assertSame(['bodytext', 'header'], $fieldsToResolve, 'unverifiable: every field that differs from live is listed');
+        $richText = [];
+        foreach ($resolver->resolvableFields('tt_content', $unverifiable) as $field) {
+            $richText[$field->field] = $field->richText;
+        }
+        self::assertSame(['header' => false, 'bodytext' => true], $richText, 'CType text: bodytext is rich text through columnsOverrides, header is not');
         try {
             $resolver->resolve('tt_content', $unverifiable, [new FieldDecision('header', Resolution::KeepWorkspace)], $this->user);
             self::fail('unverifiable: deciding only some differing fields is rejected');

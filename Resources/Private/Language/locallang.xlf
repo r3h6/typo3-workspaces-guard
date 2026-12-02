@@ -62,6 +62,18 @@
             <trans-unit id="dialog.result">
                 <source>Result</source>
             </trans-unit>
+            <trans-unit id="dialog.mode.rendered">
+                <source>Rendered</source>
+            </trans-unit>
+            <trans-unit id="dialog.mode.source">
+                <source>Source</source>
+            </trans-unit>
+            <trans-unit id="dialog.undecided">
+                <source>Undecided conflicts:</source>
+            </trans-unit>
+            <trans-unit id="dialog.decideInSource">
+                <source>Decide in the source view</source>
+            </trans-unit>
             <trans-unit id="dialog.mergeHint">
                 <source>Changes of one side are merged into the result. Decide each conflict to use the merge result.</source>
             </trans-unit>

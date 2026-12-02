@@ -6,7 +6,8 @@ namespace R3H6\WorkspacesGuard\Domain\Model;
 
 /**
  * A field the user has to decide, with the values to decide between. Text
- * fields come with the merge of their workspace and live value.
+ * fields come with the merge of their workspace and live value; rich text
+ * is HTML edited in the RTE.
  */
 final readonly class ResolvableField
 {
@@ -24,6 +25,7 @@ final readonly class ResolvableField
         public ?string $workspace,
         public bool $onlyKeepWorkspace,
         public ?MergeResult $merge = null,
+        public bool $richText = false,
     ) {
         $this->liveFingerprint = self::fingerprint($live);
     }

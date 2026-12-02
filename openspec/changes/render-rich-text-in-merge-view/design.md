@@ -11,7 +11,8 @@ results and the decided conflict chunks into the hidden manual value.
 
 Whether a field is rich text depends on the record type. In core,
 `tt_content.bodytext` gets `enableRichtext` only through the `columnsOverrides`
-of CType `text`; the test fixtures use `textpic`. The backend sends a Content
+of CTypes such as `text`, `textpic` and `textmedia`; the main schema has no
+RTE for it. The backend sends a Content
 Security Policy, and `rte_ckeditor` is not a dependency of this extension.
 
 ## Goals / Non-Goals
@@ -25,8 +26,9 @@ Security Policy, and `rte_ckeditor` is not a dependency of this extension.
 **Non-Goals:**
 - RTE content CSS (`contentsCss` of the field's preset) or frontend CSS. A
   small preview stylesheet of this extension styles the preview instead.
-- Resolving `t3://` links or FAL references in the preview. Images with a
-  site-relative path load from the site root; links are not resolved.
+- Resolving `t3://` links, FAL references or site-relative image paths in
+  the preview. The backend CSP has `base-uri 'none'`, so the frame cannot set
+  a `<base href>`; relative URLs resolve against the dialog URL.
 - A separate rendered layout for the read-only dialog: it uses the same
   rendered block, and its result shows the placeholders.
 
@@ -41,7 +43,9 @@ main schema when the table has no types. `ResolvableField` gets a
 which is how core enables the RTE for `tt_content`.
 
 ### Marking happens on the server, per chunk, on text tokens only
-A new domain service `RenderedMerge` builds HTML from a `MergeResult`:
+A new domain service `RenderedMerge` builds HTML from a `MergeResult`
+(`workspace()`, `live()`, `result()`, `chunks()`; `preview()` bundles the
+sanitized documents, the chunks and the undecided count for the dialog):
 
 - `workspace()` / `live()`: the side's chunk texts joined, where each chunk
   that this side changed has its text tokens wrapped in `<mark>`.
@@ -65,6 +69,11 @@ on `typo3/html-sanitizer`); it allows `mark`. Sanitizing after marking keeps
 token positions aligned with the chunks. The pre-filled result is built the
 same way, with a placeholder element for each conflict chunk.
 
+The sanitizer needs the TYPO3 container, so the marking is unit-tested and
+the sanitizing is asserted through the dialog in `ResolveControllerTest`.
+The placeholder is `RenderedMerge::PLACEHOLDER`, sent as the `result` of a
+conflict chunk, so the browser needs no copy of it.
+
 The result the browser joins from decisions cannot be sanitized on the
 server without a round trip per decision. It is protected by the frame
 (next decision) only. Alternative: an AJAX endpoint that sanitizes the joined
@@ -77,8 +86,10 @@ Each column renders into `<iframe sandbox srcdoc="…">` with an empty
 origin, so content cannot reach the backend DOM or cookies. A `srcdoc`
 document also inherits the backend's CSP. The document links the preview
 stylesheet `Resources/Public/Css/merge-preview.css` (not inline styles, which
-the CSP may block) and sets `<base href>` to the site root so relative image
-paths load. Alternative: Shadow DOM. Rejected: it isolates CSS but not
+the CSP may block) by its public path. Verified in the browser: the
+stylesheet loads under the backend CSP, the frames have an opaque origin and
+scripts are blocked. A `<base href>` is not set: the CSP's `base-uri 'none'`
+blocks it. Alternative: Shadow DOM. Rejected: it isolates CSS but not
 scripts, so client-side sanitizing would have to be complete.
 
 The frames have a fixed height and scroll; a sandboxed frame without scripts
@@ -93,14 +104,19 @@ chunks" hint, whose button switches to Source. Without JavaScript both blocks
 show. The mode is not remembered across dialog loads. Plain text fields get
 neither the rendered block nor the switch.
 
-The chunk data in `data-chunks` gains the marked HTML per chunk, encoded like
-today.
+The marked HTML per chunk goes into its own `data-rendered-chunks`
+attribute of the rendered block, encoded like `data-chunks`, so the source
+grid's data stays as it is. Until a conflict chunk is decided, the result
+frame keeps the server-sanitized document; an edited chunk is filled in as
+entered, without marks, as the browser has no tokenizer.
 
 ## Risks / Trade-offs
 
 - [The backend CSP or browser blocks the preview stylesheet in a sandboxed
-  srcdoc frame] → Verify in the browser during implementation; fall back to a
-  `style` element if the CSP allows inline styles.
+  srcdoc frame] → Verified: it loads by its public path.
+- [Text inside a removed element such as `<script>` stays as text] → The
+  sanitizer drops the element but keeps its text, so the preview shows it;
+  it never runs.
 - [The sanitizer drops markup the editor uses, so the rendered preview differs
   from the saved value] → Only the preview is sanitized; the saved value is
   always the raw merge result. Source mode shows the exact text.

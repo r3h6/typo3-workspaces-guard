@@ -11,6 +11,7 @@ use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
 use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
+use R3H6\WorkspacesGuard\Domain\Service\RenderedMerge;
 use R3H6\WorkspacesGuard\Domain\Service\VersionReadAccess;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -37,6 +38,7 @@ final readonly class ResolveController
         private ModuleTemplateFactory $moduleTemplateFactory,
         private TcaSchemaFactory $tcaSchemaFactory,
         private UriBuilder $uriBuilder,
+        private RenderedMerge $renderedMerge,
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -126,8 +128,10 @@ final readonly class ResolveController
     }
 
     /**
+     * A merged rich-text field comes with its rendered preview.
+     *
      * @param array<ResolvableField> $fields
-     * @return list<array{name: string, label: string, field: ResolvableField}>
+     * @return list<array{name: string, label: string, field: ResolvableField, preview: ?array<string, mixed>}>
      */
     private function rows(string $table, array $fields): array
     {
@@ -135,6 +139,7 @@ final readonly class ResolveController
             'name' => $field->field,
             'label' => $this->fieldLabel($table, $field->field),
             'field' => $field,
+            'preview' => $field->richText && $field->merge !== null ? $this->renderedMerge->preview($field->merge) : null,
         ], $fields));
     }
 

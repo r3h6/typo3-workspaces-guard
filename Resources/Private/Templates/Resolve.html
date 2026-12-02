@@ -90,7 +90,10 @@
     <section class="mb-4" data-workspacesguard-merge="{row.name}" data-chunks="{row.field.merge.chunks -> f:format.json()}">
         <h2 class="h4">{row.label} <code>{row.name}</code></h2>
         <p class="text-body-secondary"><f:translate key="{ll}dialog.mergeHint" /></p>
-        <div class="workspacesguard-merge-grid mb-2">
+        <f:if condition="{row.preview}">
+            <f:render section="Rendered" arguments="{row: row, ll: ll}" />
+        </f:if>
+        <div class="workspacesguard-merge-grid mb-2" data-merge-source>
             <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.workspace" /></div>
             <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.result" /></div>
             <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.live" /></div>
@@ -123,6 +126,30 @@
         </f:if>
     </section>
 </f:section>
+
+<f:section name="Rendered">
+    <div class="btn-group mb-2" role="group">
+        <button type="button" class="btn btn-default active" data-merge-mode="rendered"><f:translate key="{ll}dialog.mode.rendered" /></button>
+        <button type="button" class="btn btn-default" data-merge-mode="source"><f:translate key="{ll}dialog.mode.source" /></button>
+    </div>
+    <div class="mb-2" data-merge-rendered data-rendered-chunks="{row.preview.chunks -> f:format.json()}">
+        <p data-undecided-hint{f:if(condition: '!{row.preview.undecided}', then: ' hidden')}>
+            <f:translate key="{ll}dialog.undecided" /> <strong data-undecided-count>{row.preview.undecided}</strong>
+            <button type="button" class="btn btn-link p-0 align-baseline" data-merge-mode="source"><f:translate key="{ll}dialog.decideInSource" /></button>
+        </p>
+        <div class="workspacesguard-preview-grid">
+            <f:for each="{workspace: 'workspace', result: 'result', live: 'live'}" as="column" key="key">
+                <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.{column}" /></div>
+            </f:for>
+            <f:for each="{workspace: 'workspace', result: 'result', live: 'live'}" as="column" key="key">
+                <f:variable name="document"><f:render section="PreviewDocument" arguments="{html: '{row.preview.{column}}'}" /></f:variable>
+                <iframe class="workspacesguard-preview" sandbox="" title="{f:translate(key: '{ll}dialog.{column}')}" srcdoc="{document}" data-preview="{column}"></iframe>
+            </f:for>
+        </div>
+    </div>
+</f:section>
+
+<f:section name="PreviewDocument"><!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="{f:uri.resource(path: 'EXT:workspaces_guard/Resources/Public/Css/merge-preview.css')}"></head><body>{html -> f:format.raw()}</body></html></f:section>
 
 <f:section name="Decision">
     <f:variable name="inputName" value="decisions[{row.name}]" />

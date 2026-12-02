@@ -14,3 +14,5 @@ delete them when done or promoted into a planned change.
 - [ ] 2026-12-02 — TextTokenizer's <[^>]*> turns plain text between a stray '<' and '>' into one token, causing oversized conflicts; only match tag-like strings. (from: add-merge-view-to-resolve-dialog review)
 - [ ] 2026-12-02 — TokenDiff keeps a full diagonal copy per round (~56 MB at the 1000-edit limit), risking memory exhaustion; store only -d..d or use linear-space Myers. (from: add-merge-view-to-resolve-dialog review)
 - [ ] 2026-12-02 — Read-only resolve dialog shows the "decide each conflict" hint and empty result cells although it has no controls; hide them with accessProblem. (from: add-merge-view-to-resolve-dialog review)
+- [ ] 2026-12-02 — Load the RTE preset's contentsCss into the merge view preview frames when rte_ckeditor is installed. (from: render-rich-text-in-merge-view)
+- [ ] 2026-12-02 — Site-relative images and links in the merge view preview resolve against the dialog URL, as the backend CSP (base-uri 'none') blocks <base href>; make them absolute on the server. (from: render-rich-text-in-merge-view)

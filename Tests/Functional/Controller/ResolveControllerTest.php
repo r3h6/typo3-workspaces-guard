@@ -48,11 +48,32 @@ final class ResolveControllerTest extends FunctionalTestCase
             self::assertStringContainsString($expected, $body, 'text field bodytext without conflict chunks has its merge result without JavaScript: ' . $expected);
         }
         self::assertStringNotContainsString('data-workspacesguard-merge="header_layout"', $body, 'select field header_layout is not shown in the merge view');
+        $sections = $this->mergeSections($body);
+        self::assertStringNotContainsString('data-merge-mode', $sections['header'], 'input field header has no rendered mode switch');
+        self::assertStringContainsString('data-merge-mode="source"', $sections['bodytext'], 'rich-text field bodytext of CType textpic has the rendered mode switch');
         self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout is shown with its values and edit manually');
         preg_match_all('/name="liveFingerprint\[(\w+)\]" value="(\w+)"/', $body, $matches);
         $liveFingerprints = array_combine($matches[1], $matches[2]);
         ksort($liveFingerprints);
         self::assertSame(['bodytext', 'header', 'header_layout', 'subheader'], array_keys($liveFingerprints), 'dialog posts the live value it shows of every field');
+
+        $this->process($admin, ['tt_content' => [11 => ['bodytext' => '<p>Other <strong>words</strong></p>']]]);
+        $admin->setWorkspace(0);
+        $this->process($admin, ['tt_content' => [11 => ['bodytext' => '<p>Other text <img src="x" onerror="alert(1)"><script>alert(2)</script></p>']]]);
+        $admin->setWorkspace(1);
+        $richTextVersion = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', 11, 'uid')['uid'];
+        $section = $this->mergeSections((string)$this->dispatch(['table' => 'tt_content', 'uid' => $richTextVersion])->getBody())['bodytext'];
+        self::assertSame(3, substr_count($section, '<iframe class="workspacesguard-preview" sandbox=""'), 'rich-text field bodytext of CType text renders three frames with an empty sandbox');
+        preg_match_all('/srcdoc="([^"]*)"/', $section, $matches);
+        $frames = array_map(static fn(string $srcdoc): string => html_entity_decode($srcdoc), $matches[1]);
+        self::assertCount(3, $frames, 'rich-text field bodytext: workspace, result and live frame have a document');
+        foreach (['onerror', '<script'] as $unsafe) {
+            self::assertStringNotContainsString($unsafe, implode('', $frames), 'sanitized frames of bodytext contain no ' . $unsafe);
+        }
+        foreach (['<p>', '<strong>', '<mark>', 'merge-preview.css'] as $kept) {
+            self::assertStringContainsString($kept, $frames[0], 'workspace frame of bodytext keeps ' . $kept);
+        }
+        self::assertStringContainsString('workspacesguard-placeholder', $frames[1], 'result frame of bodytext shows the undecided conflict as a placeholder');
 
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => 10])->getBody();
         self::assertStringContainsString('name="decisions[header]"', $body, 'dialog opened with the live uid shows the version of the current workspace');
@@ -101,6 +122,18 @@ final class ResolveControllerTest extends FunctionalTestCase
             self::assertStringNotContainsString('WS sub', $body, $case . ': dialog shows no workspace value');
             $connectionPool->getConnectionForTable($table)->update($table, $restored, ['uid' => $uid]);
         }
+    }
+
+    /**
+     * @return array<string, string> the HTML of each field's merge view
+     */
+    private function mergeSections(string $body): array
+    {
+        $sections = [];
+        foreach (array_slice(explode('data-workspacesguard-merge="', $body), 1) as $section) {
+            $sections[strstr($section, '"', true)] = $section;
+        }
+        return $sections;
     }
 
     private function enterBackend(int $userUid, int $workspace): BackendUserAuthentication

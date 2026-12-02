@@ -15,6 +15,8 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Schema\Field\TextFieldType;
+use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -63,8 +65,9 @@ final readonly class ConflictResolver
         $versionValues = $this->recordValues->of($table, $versionUid, $fields);
         $liveValues = $this->recordValues->of($table, $this->liveUid($table, $versionUid), $fields);
         $changed = $this->versionStateService->recompute($table, $versionUid)?->changed;
+        $schema = $this->recordTypeSchema($table, $versionUid);
         return array_map(
-            function (string $field) use ($table, $changed, $liveValues, $versionValues): ResolvableField {
+            function (string $field) use ($table, $changed, $liveValues, $versionValues, $schema): ResolvableField {
                 $originalKnown = $changed !== null && array_key_exists($field, $changed);
                 $original = $changed[$field] ?? null;
                 return new ResolvableField(
@@ -75,10 +78,32 @@ final readonly class ConflictResolver
                     $versionValues[$field],
                     $this->isInlineField($table, $field),
                     $this->merge($table, $field, $originalKnown ? (string)$original : null, $versionValues[$field], $liveValues[$field]),
+                    $this->isRichText($schema, $field),
                 );
             },
             $fieldNames
         );
+    }
+
+    /**
+     * The schema of the version's record type, which carries the
+     * columnsOverrides of the type; the main schema for tables without types.
+     */
+    private function recordTypeSchema(string $table, int $versionUid): TcaSchema
+    {
+        $schema = $this->tcaSchemaFactory->get($table);
+        $typeField = $schema->getSubSchemaDivisorField()?->getName();
+        if ($typeField === null) {
+            return $schema;
+        }
+        $type = (string)(BackendUtility::getRecord($table, $versionUid, $typeField, '', false)[$typeField] ?? '');
+        return $schema->hasSubSchema($type) ? $schema->getSubSchema($type) : $schema;
+    }
+
+    private function isRichText(TcaSchema $schema, string $field): bool
+    {
+        $fieldType = $schema->hasField($field) ? $schema->getField($field) : null;
+        return $fieldType instanceof TextFieldType && $fieldType->isRichText();
     }
 
     /**

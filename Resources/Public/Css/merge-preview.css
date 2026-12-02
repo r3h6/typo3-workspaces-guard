@@ -1,0 +1,38 @@
+/* Rendered field value in a sandboxed preview frame of the merge view. */
+body {
+  margin: 0.5rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  border: 1px solid #ccc;
+  padding: 0.25rem;
+}
+
+mark {
+  background-color: #cfe2ff;
+  color: inherit;
+}
+
+.workspacesguard-placeholder {
+  display: inline-block;
+  min-width: 2em;
+  padding: 0 0.25em;
+  border: 1px dashed #997404;
+  background-color: #fff3cd;
+  text-align: center;
+}
