@@ -5,8 +5,8 @@
 ### Requirement: Show conflicting fields side by side
 The resolve dialog SHALL show, for each conflicting field of a version, the
 original value, the current live value and the workspace value. Text fields
-SHALL be shown in the merge view instead; all other fields SHALL show the
-three values side by side.
+SHALL be shown in the merge view instead; all other fields, and text fields
+whose value is not valid UTF-8, SHALL show the three values side by side.
 
 #### Scenario: Dialog content
 - **GIVEN** the version of A in W changed Y from "a" to "b" and live Y is "c"
@@ -17,6 +17,11 @@ three values side by side.
 - **GIVEN** the version of A in W has a conflict in the text field Y and in the select field Z
 - **WHEN** the user opens the resolve dialog for the version
 - **THEN** Y is shown in the merge view and Z with its three values side by side
+
+#### Scenario: Text field not valid UTF-8
+- **GIVEN** the version of A in W has a conflict in the text field Y and the value of Y holds Latin-1 bytes
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** Y is shown with its three values side by side
 
 ## ADDED Requirements
 

@@ -82,12 +82,16 @@ final readonly class ConflictResolver
 
     /**
      * Text fields are merged; a NULL original value counts as empty text,
-     * an unknown one makes the merge two-way.
+     * an unknown one makes the merge two-way. Text that is not valid UTF-8
+     * is not merged, as the merge view cannot encode it.
      */
     private function merge(string $table, string $field, ?string $original, ?string $workspace, ?string $live): ?MergeResult
     {
         $isTextField = $this->tcaSchemaFactory->get($table)->getField($field)->isType(TableColumnType::INPUT, TableColumnType::TEXT);
         if (!$isTextField || $workspace === null || $live === null) {
+            return null;
+        }
+        if (!mb_check_encoding([$original ?? '', $workspace, $live], 'UTF-8')) {
             return null;
         }
         return $this->textMerge->merge($original, $workspace, $live);

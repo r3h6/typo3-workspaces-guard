@@ -46,6 +46,10 @@ final class ConflictResolverTest extends FunctionalTestCase
         $conflicts = $this->state($version)->conflicts;
         sort($conflicts);
         self::assertSame(['bodytext', 'header', 'header_link', 'subheader'], $conflicts, 'four conflicts before resolving');
+        // Legacy Latin-1 bytes, which DataHandler would not store as they are
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
+        $connection->update('tt_content', ['subheader' => "WS Gr\xfc\xdfe"], ['uid' => $version]);
+        $connection->update('tt_content', ['subheader' => "Live Gr\xfc\xdfe"], ['uid' => 10]);
         $merges = [];
         foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
             $merges[$field->field] = $field->merge;
@@ -53,6 +57,9 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertSame('WS text 2', implode('', array_map(static fn(MergeChunk $chunk): ?string => $chunk->result, $merges['bodytext']?->chunks ?? [])), 'text field bodytext: merge takes the workspace and the live change');
         self::assertTrue($merges['header']?->hasConflicts(), 'input field header: merge has a conflict chunk');
         self::assertNull($merges['header_link'], 'link field header_link: no merge');
+        self::assertNull($merges['subheader'], 'input field subheader with Latin-1 bytes, not valid UTF-8: no merge');
+        $connection->update('tt_content', ['subheader' => 'WS sub'], ['uid' => $version]);
+        $connection->update('tt_content', ['subheader' => 'Live sub'], ['uid' => 10]);
 
         // Take live and keep workspace together: content changes, review restarts
         $this->setStage($version, StagesService::STAGE_PUBLISH_ID);
