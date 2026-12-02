@@ -7,3 +7,4 @@ delete them when done or promoted into a planned change.
 
 - [ ] 2026-11-30 — Ask for confirmation before deleting a live record that has workspace versions, because core silently discards those versions. (from: add-publish-conflict-guard)
 - [ ] 2026-12-01 — Route *.<project>.ddev.site to .worktrees/<name>/.Build/public (wildcard additional_hostnames + regex nginx server block, one ddev restart) to browse worktrees. (from: openspec-ship 2.x)
+- [ ] 2026-12-02 — Add `composer test:unit`/`test:functional` scripts and brianium/paratest; the openspec-ship workflow calls them but composer.json has neither. (from: add-merge-view-to-resolve-dialog)

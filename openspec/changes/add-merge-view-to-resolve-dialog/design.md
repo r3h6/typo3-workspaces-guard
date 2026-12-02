@@ -104,14 +104,22 @@ version is pinned by the project's PHPUnit; requiring it from an extension
 couples the two), finediff opcodes (character offsets over its own
 tokenization).
 
-When the edit distance exceeds a limit (for example 2000 tokens), the diff
-stops and the differing middle becomes a single `conflict` chunk. The user
-then still gets a working dialog, only without fine-grained chunks.
+When the edit distance exceeds a limit of 1000 token edits, the diff
+stops and only the common prefix and suffix match, so the differing middle
+becomes a single `conflict` chunk. The user then still gets a working
+dialog, only without fine-grained chunks. The Myers trace needs memory
+quadratic in the edit distance: at the limit a merge takes about 0.2 s
+and 56 MB peak, which is why the limit is 1000 and not 2000.
+
+`TokenDiff::matches()` returns the pairs of equal token indexes; both the
+three-way and the two-way merge work on these pairs.
 
 ### Which fields get the merge view
 
 Fields of TCA type `input` and `text` (rich text included) whose workspace
-and live values are both not NULL. Everything else keeps the current
+and live values are both not NULL. A known original value that is NULL
+counts as empty text (three-way merge); only an unknown original makes the
+merge two-way. Everything else keeps the current
 radio buttons; inline and file fields keep their hint and link.
 
 ### Decisions in the form
@@ -125,7 +133,18 @@ workspace text, then live text. `merge-view.js`:
 - enables "use merge result" only when every conflict chunk of the field is
   decided (it starts enabled when there is no conflict chunk),
 - shows the joined result in the middle column as the user decides,
-- writes the joined string into the hidden `manual[<field>]` on submit.
+- writes the joined string into the hidden `manual[<field>]` whenever a
+  decision changes (so it is current on submit), and empties it while a
+  conflict chunk is undecided.
+
+The chunks reach the script as JSON in a `data-chunks` attribute of the
+field's section, so the exact text (line breaks included) is joined, not
+the text the browser parsed from the rendered cells. The server renders
+"use merge result" disabled when the merge has conflict chunks.
+
+The controller passes the merge-view fields and the other fields as two
+lists to the template; merge-view fields come first, the table of the other
+fields follows.
 
 The posted chunk radios are ignored by the controller; only
 `decisions[...]` and `manual[...]` matter.

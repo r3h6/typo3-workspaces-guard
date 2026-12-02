@@ -31,9 +31,9 @@ final class ResolveControllerTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Scenario.csv');
         $admin = $this->enterBackend(1, 1);
-        $this->process($admin, ['tt_content' => [10 => ['header' => 'WS header', 'subheader' => 'WS sub']]]);
+        $this->process($admin, ['tt_content' => [10 => ['header' => 'WS header', 'subheader' => 'WS sub', 'header_layout' => '1']]]);
         $admin->setWorkspace(0);
-        $this->process($admin, ['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub']]]);
+        $this->process($admin, ['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub', 'header_layout' => '2']]]);
         $admin->setWorkspace(1);
         $version = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', 10, 'uid')['uid'];
 
@@ -41,6 +41,11 @@ final class ResolveControllerTest extends FunctionalTestCase
         foreach (['Intro', 'Live header', 'WS header', 'name="decisions[header]"', 'name="decisions[subheader]"'] as $expected) {
             self::assertStringContainsString($expected, $body, 'dialog for tt_content:' . $version . ' shows ' . $expected);
         }
+        foreach (['data-workspacesguard-merge="header"', 'name="chunks[header][0]"', 'id="decision-header-manual" data-merge-result-choice disabled', 'name="manual[header]" value="" data-merge-output'] as $expected) {
+            self::assertStringContainsString($expected, $body, 'text field header is shown in the merge view: ' . $expected);
+        }
+        self::assertStringNotContainsString('data-workspacesguard-merge="header_layout"', $body, 'select field header_layout is not shown in the merge view');
+        self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout is shown with its values and edit manually');
 
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => 10])->getBody();
         self::assertStringContainsString('name="decisions[header]"', $body, 'dialog opened with the live uid shows the version of the current workspace');
@@ -49,17 +54,23 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertStringContainsString('name="decisions[header]"', $body, 'single field dialog shows header');
         self::assertStringNotContainsString('name="decisions[subheader]"', $body, 'single field dialog hides subheader');
 
-        $this->dispatch(['table' => 'tt_content', 'uid' => $version], ['decisions' => ['header' => 'live', 'subheader' => 'workspace']]);
+        $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
+            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live'],
+            'manual' => ['header' => 'WS header Live header'],
+            'chunks' => ['header' => ['both']],
+        ]);
         self::assertSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decisions resolve the conflicts');
-        self::assertSame('Live header', BackendUtility::getRecord('tt_content', $version, 'header', '', false)['header'], 'posted take live writes the live value');
+        $row = BackendUtility::getRecord('tt_content', $version, 'header,header_layout', '', false);
+        self::assertSame('WS header Live header', $row['header'], 'posted merge result writes the merged value');
+        self::assertSame(2, (int)$row['header_layout'], 'posted take live writes the live value');
 
         $admin->setWorkspace(0);
-        $this->process($admin, ['tt_content' => [10 => ['subheader' => 'Live sub 2']]]);
+        $this->process($admin, ['tt_content' => [10 => ['subheader' => 'Livesub2']]]);
         $this->enterBackend(2, 2);
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
         self::assertStringContainsString('Workspace one', $body, 'read-only dialog names the workspace to switch to');
         self::assertStringNotContainsString('name="decisions[', $body, 'read-only dialog for an editor in workspace 2 has no decisions');
-        self::assertStringContainsString('Live sub 2', $body, 'read-only dialog shows the values to an editor who may read the version');
+        self::assertStringContainsString('Livesub2', $body, 'read-only dialog shows the values to an editor who may read the version');
 
         $connectionPool = $this->get(ConnectionPool::class);
         $denials = [
@@ -71,7 +82,7 @@ final class ResolveControllerTest extends FunctionalTestCase
             $connectionPool->getConnectionForTable($table)->update($table, $denied, ['uid' => $uid]);
             $this->enterBackend(2, 2);
             $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
-            self::assertStringNotContainsString('Live sub 2', $body, $case . ': dialog shows no live value');
+            self::assertStringNotContainsString('Livesub2', $body, $case . ': dialog shows no live value');
             self::assertStringNotContainsString('WS sub', $body, $case . ': dialog shows no workspace value');
             $connectionPool->getConnectionForTable($table)->update($table, $restored, ['uid' => $uid]);
         }

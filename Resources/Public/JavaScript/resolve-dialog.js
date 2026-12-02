@@ -9,7 +9,7 @@ export function openResolveDialog(url, title, onClose = () => window.location.re
   const modal = Modal.advanced({
     type: Modal.types.iframe,
     content: url,
-    size: Modal.sizes.large,
+    size: Modal.sizes.full,
     title: title || '',
   });
   modal.addEventListener('typo3-modal-hidden', onClose);

@@ -56,6 +56,27 @@
             <trans-unit id="dialog.choice.manual">
                 <source>Edit manually</source>
             </trans-unit>
+            <trans-unit id="dialog.choice.mergeResult">
+                <source>Use merge result</source>
+            </trans-unit>
+            <trans-unit id="dialog.result">
+                <source>Result</source>
+            </trans-unit>
+            <trans-unit id="dialog.mergeHint">
+                <source>Changes of one side are merged into the result. Decide each conflict to use the merge result.</source>
+            </trans-unit>
+            <trans-unit id="dialog.chunk.workspace">
+                <source>Workspace</source>
+            </trans-unit>
+            <trans-unit id="dialog.chunk.live">
+                <source>Live</source>
+            </trans-unit>
+            <trans-unit id="dialog.chunk.both">
+                <source>Both</source>
+            </trans-unit>
+            <trans-unit id="dialog.chunk.edit">
+                <source>Edit</source>
+            </trans-unit>
             <trans-unit id="dialog.inlineHint">
                 <source>Related records are resolved on their own. Keep the workspace value or edit the record.</source>
             </trans-unit>

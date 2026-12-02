@@ -7,6 +7,7 @@ namespace R3H6\WorkspacesGuard\Tests\Functional\Domain\Service;
 use PHPUnit\Framework\Attributes\Test;
 use R3H6\WorkspacesGuard\Domain\Model\AccessProblem;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
+use R3H6\WorkspacesGuard\Domain\Model\MergeChunk;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
 use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
@@ -45,6 +46,13 @@ final class ConflictResolverTest extends FunctionalTestCase
         $conflicts = $this->state($version)->conflicts;
         sort($conflicts);
         self::assertSame(['bodytext', 'header', 'header_link', 'subheader'], $conflicts, 'four conflicts before resolving');
+        $merges = [];
+        foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
+            $merges[$field->field] = $field->merge;
+        }
+        self::assertSame('WS text 2', implode('', array_map(static fn(MergeChunk $chunk): ?string => $chunk->result, $merges['bodytext']?->chunks ?? [])), 'text field bodytext: merge takes the workspace and the live change');
+        self::assertTrue($merges['header']?->hasConflicts(), 'input field header: merge has a conflict chunk');
+        self::assertNull($merges['header_link'], 'link field header_link: no merge');
 
         // Take live and keep workspace together: content changes, review restarts
         $this->setStage($version, StagesService::STAGE_PUBLISH_ID);

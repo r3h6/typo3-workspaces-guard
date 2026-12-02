@@ -64,11 +64,9 @@ final readonly class ResolveController
             'table' => $table,
             'versionUid' => $versionUid,
             'recordTitle' => BackendUtility::getRecordTitle($table, $version),
-            'fields' => array_map(fn(ResolvableField $field): array => [
-                'name' => $field->field,
-                'label' => $this->fieldLabel($table, $field->field),
-                'field' => $field,
-            ], $fields),
+            'fields' => $fields,
+            'mergeFields' => $this->rows($table, array_filter($fields, static fn(ResolvableField $field): bool => $field->merge !== null)),
+            'valueFields' => $this->rows($table, array_filter($fields, static fn(ResolvableField $field): bool => $field->merge === null)),
             'accessProblem' => $accessProblem?->value,
             'workspaceTitle' => (string)(BackendUtility::getRecord('sys_workspace', (int)($version['t3ver_wsid'] ?? 0), 'title')['title'] ?? ''),
             'editUrl' => (string)$this->uriBuilder->buildUriFromRoute('record_edit', ['edit' => [$table => [(int)($version['t3ver_oid'] ?? 0) => 'edit']]]),
@@ -124,6 +122,19 @@ final readonly class ResolveController
     {
         $version = BackendUtility::getRecord($table, $versionUid, 'pid,t3ver_oid,t3ver_wsid', '', false);
         return $version !== null && $this->versionReadAccess->maySeeVersion($this->getBackendUser(), $table, $version);
+    }
+
+    /**
+     * @param array<ResolvableField> $fields
+     * @return list<array{name: string, label: string, field: ResolvableField}>
+     */
+    private function rows(string $table, array $fields): array
+    {
+        return array_values(array_map(fn(ResolvableField $field): array => [
+            'name' => $field->field,
+            'label' => $this->fieldLabel($table, $field->field),
+            'field' => $field,
+        ], $fields));
     }
 
     private function fieldLabel(string $table, string $field): string

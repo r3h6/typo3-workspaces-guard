@@ -6,6 +6,7 @@ namespace R3H6\WorkspacesGuard\Domain\Service;
 
 use R3H6\WorkspacesGuard\Domain\Model\AccessProblem;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
+use R3H6\WorkspacesGuard\Domain\Model\MergeResult;
 use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
@@ -30,6 +31,7 @@ final readonly class ConflictResolver
         private ComparableFieldsFactory $comparableFieldsFactory,
         private RecordValues $recordValues,
         private TcaSchemaFactory $tcaSchemaFactory,
+        private TextMerge $textMerge,
     ) {}
 
     /**
@@ -61,16 +63,34 @@ final readonly class ConflictResolver
         $liveValues = $this->recordValues->of($table, $this->liveUid($table, $versionUid), $fields);
         $changed = $this->versionStateService->recompute($table, $versionUid)?->changed;
         return array_map(
-            fn(string $field): ResolvableField => new ResolvableField(
-                $field,
-                $changed !== null && array_key_exists($field, $changed),
-                $changed[$field] ?? null,
-                $liveValues[$field],
-                $versionValues[$field],
-                $this->isInlineField($table, $field),
-            ),
+            function (string $field) use ($table, $changed, $liveValues, $versionValues): ResolvableField {
+                $originalKnown = $changed !== null && array_key_exists($field, $changed);
+                $original = $changed[$field] ?? null;
+                return new ResolvableField(
+                    $field,
+                    $originalKnown,
+                    $original,
+                    $liveValues[$field],
+                    $versionValues[$field],
+                    $this->isInlineField($table, $field),
+                    $this->merge($table, $field, $originalKnown ? (string)$original : null, $versionValues[$field], $liveValues[$field]),
+                );
+            },
             $fieldNames
         );
+    }
+
+    /**
+     * Text fields are merged; a NULL original value counts as empty text,
+     * an unknown one makes the merge two-way.
+     */
+    private function merge(string $table, string $field, ?string $original, ?string $workspace, ?string $live): ?MergeResult
+    {
+        $isTextField = $this->tcaSchemaFactory->get($table)->getField($field)->isType(TableColumnType::INPUT, TableColumnType::TEXT);
+        if (!$isTextField || $workspace === null || $live === null) {
+            return null;
+        }
+        return $this->textMerge->merge($original, $workspace, $live);
     }
 
     /**

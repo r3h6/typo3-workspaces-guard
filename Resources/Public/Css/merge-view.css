@@ -1,0 +1,31 @@
+.workspacesguard-merge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--typo3-component-border-color, #ccc);
+}
+
+.workspacesguard-merge-grid > div {
+  padding: 0.125rem 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--typo3-font-family-monospace, monospace);
+}
+
+.workspacesguard-merge-grid > .workspacesguard-merge-head {
+  font-family: inherit;
+  font-weight: bold;
+  border-bottom: 1px solid var(--typo3-component-border-color, #ccc);
+}
+
+.workspacesguard-merge-grid > .workspacesguard-changed {
+  background-color: var(--typo3-state-info-bg, #cfe2ff);
+}
+
+.workspacesguard-merge-grid > .workspacesguard-conflict {
+  background-color: var(--typo3-state-warning-bg, #fff3cd);
+  white-space: normal;
+}
+
+.workspacesguard-chunk-result {
+  white-space: pre-wrap;
+}

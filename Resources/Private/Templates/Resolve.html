@@ -7,6 +7,10 @@
 <f:layout name="Module" />
 
 <f:section name="Content">
+    <f:be.pageRenderer
+        includeCssFiles="{0: 'EXT:workspaces_guard/Resources/Public/Css/merge-view.css'}"
+        includeJavaScriptModules="{0: '@r3h6/workspaces-guard/merge-view.js'}"
+    />
     <f:variable name="ll" value="LLL:EXT:workspaces_guard/Resources/Private/Language/locallang.xlf:" />
     <h1><f:translate key="{ll}dialog.title" /></h1>
 
@@ -22,41 +26,46 @@
             <f:then>
                 <p><f:translate key="{ll}dialog.intro" arguments="{0: recordTitle}" /></p>
                 <form method="post">
-                    <div class="table-fit">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th><f:translate key="{ll}dialog.field" /></th>
-                                    <th><f:translate key="{ll}dialog.original" /></th>
-                                    <th><f:translate key="{ll}dialog.live" /></th>
-                                    <th><f:translate key="{ll}dialog.workspace" /></th>
-                                    <f:if condition="!{accessProblem}">
-                                        <th><f:translate key="{ll}dialog.decision" /></th>
-                                    </f:if>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <f:for each="{fields}" as="row">
+                    <f:for each="{mergeFields}" as="row">
+                        <f:render section="MergeView" arguments="{row: row, ll: ll, accessProblem: accessProblem}" />
+                    </f:for>
+                    <f:if condition="{valueFields}">
+                        <div class="table-fit">
+                            <table class="table table-striped">
+                                <thead>
                                     <tr>
-                                        <td><strong>{row.label}</strong><br><code>{row.name}</code></td>
-                                        <td>
-                                            <f:if condition="{row.field.originalKnown}">
-                                                <f:then><f:render section="Value" arguments="{value: row.field.original}" /></f:then>
-                                                <f:else><em><f:translate key="{ll}dialog.originalUnknown" /></em></f:else>
-                                            </f:if>
-                                        </td>
-                                        <td><f:render section="Value" arguments="{value: row.field.live}" /></td>
-                                        <td><f:render section="Value" arguments="{value: row.field.workspace}" /></td>
+                                        <th><f:translate key="{ll}dialog.field" /></th>
+                                        <th><f:translate key="{ll}dialog.original" /></th>
+                                        <th><f:translate key="{ll}dialog.live" /></th>
+                                        <th><f:translate key="{ll}dialog.workspace" /></th>
                                         <f:if condition="!{accessProblem}">
-                                            <td>
-                                                <f:render section="Decision" arguments="{row: row, ll: ll, editUrl: editUrl}" />
-                                            </td>
+                                            <th><f:translate key="{ll}dialog.decision" /></th>
                                         </f:if>
                                     </tr>
-                                </f:for>
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    <f:for each="{valueFields}" as="row">
+                                        <tr>
+                                            <td><strong>{row.label}</strong><br><code>{row.name}</code></td>
+                                            <td>
+                                                <f:if condition="{row.field.originalKnown}">
+                                                    <f:then><f:render section="Value" arguments="{value: row.field.original}" /></f:then>
+                                                    <f:else><em><f:translate key="{ll}dialog.originalUnknown" /></em></f:else>
+                                                </f:if>
+                                            </td>
+                                            <td><f:render section="Value" arguments="{value: row.field.live}" /></td>
+                                            <td><f:render section="Value" arguments="{value: row.field.workspace}" /></td>
+                                            <f:if condition="!{accessProblem}">
+                                                <td>
+                                                    <f:render section="Decision" arguments="{row: row, ll: ll, editUrl: editUrl}" />
+                                                </td>
+                                            </f:if>
+                                        </tr>
+                                    </f:for>
+                                </tbody>
+                            </table>
+                        </div>
+                    </f:if>
                     <f:if condition="!{accessProblem}">
                         <p class="text-body-secondary"><f:translate key="{ll}dialog.stageHint" /></p>
                         <button type="submit" class="btn btn-primary"><f:translate key="{ll}dialog.submit" /></button>
@@ -75,6 +84,44 @@
         <f:then><em>NULL</em></f:then>
         <f:else><pre class="mb-0" style="white-space: pre-wrap">{value}</pre></f:else>
     </f:if>
+</f:section>
+
+<f:section name="MergeView">
+    <section class="mb-4" data-workspacesguard-merge="{row.name}" data-chunks="{row.field.merge.chunks -> f:format.json()}">
+        <h2 class="h4">{row.label} <code>{row.name}</code></h2>
+        <p class="text-body-secondary"><f:translate key="{ll}dialog.mergeHint" /></p>
+        <div class="workspacesguard-merge-grid mb-2">
+            <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.workspace" /></div>
+            <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.result" /></div>
+            <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.live" /></div>
+            <f:for each="{row.field.merge.chunks}" as="chunk" iteration="iteration">
+                <div class="{f:if(condition: chunk.workspaceChanged, then: 'workspacesguard-changed')}" data-chunk-side="workspace">{chunk.workspace}</div>
+                <f:if condition="{chunk.conflict}">
+                    <f:then>
+                        <div class="workspacesguard-conflict" data-chunk="{iteration.index}">
+                            <f:if condition="!{accessProblem}">
+                                <f:for each="{0: 'workspace', 1: 'live', 2: 'both', 3: 'edit'}" as="choice">
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="chunks[{row.name}][{iteration.index}]" value="{choice}" id="chunk-{row.name}-{iteration.index}-{choice}">
+                                        <label class="form-check-label" for="chunk-{row.name}-{iteration.index}-{choice}"><f:translate key="{ll}dialog.chunk.{choice}" /></label>
+                                    </div>
+                                </f:for>
+                                <textarea class="form-control mt-1" rows="2" data-chunk-edit hidden>{chunk.workspace}</textarea>
+                            </f:if>
+                            <div class="workspacesguard-chunk-result" data-chunk-result></div>
+                        </div>
+                    </f:then>
+                    <f:else>
+                        <div class="{f:if(condition: '{chunk.workspaceChanged} || {chunk.liveChanged}', then: 'workspacesguard-changed')}">{chunk.result}</div>
+                    </f:else>
+                </f:if>
+                <div class="{f:if(condition: chunk.liveChanged, then: 'workspacesguard-changed')}" data-chunk-side="live">{chunk.live}</div>
+            </f:for>
+        </div>
+        <f:if condition="!{accessProblem}">
+            <f:render section="Decision" arguments="{row: row, ll: ll}" />
+        </f:if>
+    </section>
 </f:section>
 
 <f:section name="Decision">
@@ -97,11 +144,22 @@
                 <input class="form-check-input" type="radio" name="{inputName}" value="live" id="decision-{row.name}-live">
                 <label class="form-check-label" for="decision-{row.name}-live"><f:translate key="{ll}dialog.choice.live" /></label>
             </div>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
-                <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
-            </div>
-            <textarea class="form-control mt-1" name="manual[{row.name}]" rows="2">{row.field.workspace}</textarea>
+            <f:if condition="{row.field.merge}">
+                <f:then>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual" data-merge-result-choice{f:if(condition: row.field.merge.conflicts, then: ' disabled')}>
+                        <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.mergeResult" /></label>
+                    </div>
+                    <input type="hidden" name="manual[{row.name}]" value="" data-merge-output>
+                </f:then>
+                <f:else>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
+                        <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
+                    </div>
+                    <textarea class="form-control mt-1" name="manual[{row.name}]" rows="2">{row.field.workspace}</textarea>
+                </f:else>
+            </f:if>
         </f:else>
     </f:if>
 </f:section>
