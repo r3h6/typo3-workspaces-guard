@@ -31,9 +31,9 @@ final class ResolveControllerTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Scenario.csv');
         $admin = $this->enterBackend(1, 1);
-        $this->process($admin, ['tt_content' => [10 => ['header' => 'WS header', 'subheader' => 'WS sub', 'header_layout' => '1']]]);
+        $this->process($admin, ['tt_content' => [10 => ['header' => 'WS header', 'subheader' => 'WS sub', 'header_layout' => '1', 'bodytext' => 'Live text 2']]]);
         $admin->setWorkspace(0);
-        $this->process($admin, ['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub', 'header_layout' => '2']]]);
+        $this->process($admin, ['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub', 'header_layout' => '2', 'bodytext' => 'New text']]]);
         $admin->setWorkspace(1);
         $version = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', 10, 'uid')['uid'];
 
@@ -43,6 +43,9 @@ final class ResolveControllerTest extends FunctionalTestCase
         }
         foreach (['data-workspacesguard-merge="header"', 'name="chunks[header][0]"', 'id="decision-header-manual" data-merge-result-choice disabled', 'name="manual[header]" value="" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $body, 'text field header is shown in the merge view: ' . $expected);
+        }
+        foreach (['id="decision-bodytext-manual" data-merge-result-choice>', 'name="manual[bodytext]" value="New text 2" data-merge-output'] as $expected) {
+            self::assertStringContainsString($expected, $body, 'text field bodytext without conflict chunks has its merge result without JavaScript: ' . $expected);
         }
         self::assertStringNotContainsString('data-workspacesguard-merge="header_layout"', $body, 'select field header_layout is not shown in the merge view');
         self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout is shown with its values and edit manually');
@@ -55,8 +58,8 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('name="decisions[subheader]"', $body, 'single field dialog hides subheader');
 
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
-            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live'],
-            'manual' => ['header' => 'WS header Live header'],
+            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual'],
+            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2'],
             'chunks' => ['header' => ['both']],
         ]);
         self::assertSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decisions resolve the conflicts');

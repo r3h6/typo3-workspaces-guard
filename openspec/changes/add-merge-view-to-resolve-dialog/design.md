@@ -140,7 +140,9 @@ workspace text, then live text. `merge-view.js`:
 The chunks reach the script as JSON in a `data-chunks` attribute of the
 field's section, so the exact text (line breaks included) is joined, not
 the text the browser parsed from the rendered cells. The server renders
-"use merge result" disabled when the merge has conflict chunks.
+"use merge result" disabled when the merge has conflict chunks; without
+conflict chunks it renders the merged text into `manual[<field>]`, so the
+option never saves an empty value when the script does not run.
 
 The controller passes the merge-view fields and the other fields as two
 lists to the template; merge-view fields come first, the table of the other

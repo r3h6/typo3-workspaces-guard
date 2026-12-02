@@ -150,7 +150,7 @@
                         <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual" data-merge-result-choice{f:if(condition: row.field.merge.conflicts, then: ' disabled')}>
                         <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.mergeResult" /></label>
                     </div>
-                    <input type="hidden" name="manual[{row.name}]" value="" data-merge-output>
+                    <input type="hidden" name="manual[{row.name}]" value="{row.field.merge.text}" data-merge-output>
                 </f:then>
                 <f:else>
                     <div class="form-check">
