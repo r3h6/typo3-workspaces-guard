@@ -1,0 +1,112 @@
+# Design
+
+## Context
+
+The merge view (change `add-merge-view-to-resolve-dialog`) shows a text field
+as a grid with one row per `MergeChunk` (workspace | result | live). A chunk
+is a run of tokens from `TextTokenizer`, which never splits an HTML tag, but
+an element often opens in one chunk and closes in a later one. So a single
+cell cannot be rendered as HTML on its own. `merge-view.js` joins the chunk
+results and the decided conflict chunks into the hidden manual value.
+
+Whether a field is rich text depends on the record type. In core,
+`tt_content.bodytext` gets `enableRichtext` only through the `columnsOverrides`
+of CType `text`; the test fixtures use `textpic`. The backend sends a Content
+Security Policy, and `rte_ckeditor` is not a dependency of this extension.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Render each column as one whole HTML document, so the markup stays valid.
+- Keep conflict chunk decisions where they are today (Source mode) and add no
+  second set of controls.
+- Run no field content as code, and give it no access to the backend page.
+
+**Non-Goals:**
+- RTE content CSS (`contentsCss` of the field's preset) or frontend CSS. A
+  small preview stylesheet of this extension styles the preview instead.
+- Resolving `t3://` links or FAL references in the preview. Images with a
+  site-relative path load from the site root; links are not resolved.
+- A separate rendered layout for the read-only dialog: it uses the same
+  rendered block, and its result shows the placeholders.
+
+## Decisions
+
+### Rich text is decided per record type
+`ConflictResolver::resolvableFields()` reads the field from the sub-schema of
+the version's record type (`TcaSchema::getSubSchema()` with the type value of
+the version), and checks `TextFieldType::isRichText()`. It falls back to the
+main schema when the table has no types. `ResolvableField` gets a
+`richText` flag. Reading the main schema only would miss `columnsOverrides`,
+which is how core enables the RTE for `tt_content`.
+
+### Marking happens on the server, per chunk, on text tokens only
+A new domain service `RenderedMerge` builds HTML from a `MergeResult`:
+
+- `workspace()` / `live()`: the side's chunk texts joined, where each chunk
+  that this side changed has its text tokens wrapped in `<mark>`.
+- Per chunk, the marked HTML of its result. A conflict chunk gets the marked
+  HTML of its workspace and of its live text, so the browser can fill in a
+  decision already marked.
+
+A token is wrapped only if it is not a tag and not only whitespace; it is
+re-tokenized with `TextTokenizer`, so a tag or an attribute value is never
+touched and the structure stays the same. Alternative: mark in the browser
+with a JS tokenizer. Rejected, as it would duplicate the tokenizer in two
+languages.
+
+`mark` inside an element that does not allow it (e.g. directly in `<ul>`)
+cannot happen: only text tokens are wrapped, and text there is whitespace.
+
+### Sanitizing with the TYPO3 default sanitizer
+The workspace and live HTML is sanitized after marking with the sanitizer that
+`<f:sanitize.html>` uses (`SanitizerBuilderFactory` preset `default`, built
+on `typo3/html-sanitizer`); it allows `mark`. Sanitizing after marking keeps
+token positions aligned with the chunks. The pre-filled result is built the
+same way, with a placeholder element for each conflict chunk.
+
+The result the browser joins from decisions cannot be sanitized on the
+server without a round trip per decision. It is protected by the frame
+(next decision) only. Alternative: an AJAX endpoint that sanitizes the joined
+result. Rejected for now: more code, a request per change, and the frame
+already blocks scripts; the user's own edits are the only new input.
+
+### Each rendered column is a sandboxed `iframe srcdoc`
+Each column renders into `<iframe sandbox srcdoc="…">` with an empty
+`sandbox` attribute: no scripts, no forms, no top navigation, and an opaque
+origin, so content cannot reach the backend DOM or cookies. A `srcdoc`
+document also inherits the backend's CSP. The document links the preview
+stylesheet `Resources/Public/Css/merge-preview.css` (not inline styles, which
+the CSP may block) and sets `<base href>` to the site root so relative image
+paths load. Alternative: Shadow DOM. Rejected: it isolates CSS but not
+scripts, so client-side sanitizing would have to be complete.
+
+The frames have a fixed height and scroll; a sandboxed frame without scripts
+cannot report its content height to the parent.
+
+### Switch and progressive enhancement
+The template renders both the rendered block and the source grid for a
+rich-text field, plus the switch buttons. `merge-view.js` hides the source
+grid on load (rendered is the default), toggles both, rebuilds the result
+frame's `srcdoc` on every decision change, and updates the "N undecided
+chunks" hint, whose button switches to Source. Without JavaScript both blocks
+show. The mode is not remembered across dialog loads. Plain text fields get
+neither the rendered block nor the switch.
+
+The chunk data in `data-chunks` gains the marked HTML per chunk, encoded like
+today.
+
+## Risks / Trade-offs
+
+- [The backend CSP or browser blocks the preview stylesheet in a sandboxed
+  srcdoc frame] → Verify in the browser during implementation; fall back to a
+  `style` element if the CSP allows inline styles.
+- [The sanitizer drops markup the editor uses, so the rendered preview differs
+  from the saved value] → Only the preview is sanitized; the saved value is
+  always the raw merge result. Source mode shows the exact text.
+- [The client-joined result is not sanitized] → The sandbox blocks scripts and
+  same-origin access; the CSP still applies.
+- [Fixed frame height] → Frames scroll; the CSS sets a sensible height and
+  `resize: vertical`.
+- [A conflict placeholder between block elements is invalid HTML] → Browsers
+  render it; it is only a preview.
