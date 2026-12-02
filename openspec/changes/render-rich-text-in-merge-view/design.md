@@ -75,10 +75,15 @@ The placeholder is `RenderedMerge::PLACEHOLDER`, sent as the `result` of a
 conflict chunk, so the browser needs no copy of it.
 
 The result the browser joins from decisions cannot be sanitized on the
-server without a round trip per decision. It is protected by the frame
-(next decision) only. Alternative: an AJAX endpoint that sanitizes the joined
-result. Rejected for now: more code, a request per change, and the frame
-already blocks scripts; the user's own edits are the only new input.
+server without a round trip per decision. The chunks it joins are the raw
+workspace and live values, so `merge-view.js` sanitizes the joined result
+before it sets the frame's `srcdoc`: it parses it with `DOMParser` (inert,
+nothing loads or runs), unwraps every element outside an allowlist taken
+from the core `default` preset, and removes attributes outside it and
+`href`/`src` values with a scheme the preset does not allow. The frame
+(next decision) stays the second line of defence. Alternative: an AJAX
+endpoint that sanitizes the joined result with the core sanitizer.
+Rejected for now: more code and a request per change.
 
 ### Each rendered column is a sandboxed `iframe srcdoc`
 Each column renders into `<iframe sandbox srcdoc="…">` with an empty
@@ -107,8 +112,8 @@ neither the rendered block nor the switch.
 The marked HTML per chunk goes into its own `data-rendered-chunks`
 attribute of the rendered block, encoded like `data-chunks`, so the source
 grid's data stays as it is. Until a conflict chunk is decided, the result
-frame keeps the server-sanitized document; an edited chunk is filled in as
-entered, without marks, as the browser has no tokenizer.
+frame keeps the server-sanitized document; an edited chunk is filled in
+without marks, as the browser has no tokenizer.
 
 ## Risks / Trade-offs
 

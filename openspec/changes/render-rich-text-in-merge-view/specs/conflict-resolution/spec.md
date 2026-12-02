@@ -48,9 +48,15 @@ undecided chunks.
 ### Requirement: Rendered field content runs no code
 Rendered mode SHALL NOT run scripts or event handlers contained in a field
 value, and SHALL NOT give field content access to the backend page. The
-workspace and live values SHALL be sanitized before they are rendered.
+workspace and live values and the result with the decided conflict chunks
+SHALL be sanitized before they are rendered.
 
 #### Scenario: Script in a field value
 - **GIVEN** live Y of the rich-text field Y contains `<img src="x" onerror="alert(1)">` and `<script>alert(2)</script>`
 - **WHEN** the user opens the merge view of Y in rendered mode
 - **THEN** no script runs and the rendered live column contains neither the `onerror` attribute nor the `script` element
+
+#### Scenario: Script in a decided conflict chunk
+- **GIVEN** live Y contains `<img src="x" onerror="alert(1)">` and `<style>` inside a conflict chunk
+- **WHEN** the user takes live for that chunk
+- **THEN** the rendered result contains neither the `onerror` attribute nor the `style` element

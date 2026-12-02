@@ -8,6 +8,67 @@
  * marked chunk HTML, a placeholder for each undecided conflict chunk.
  * Conflict chunks are decided in source mode.
  */
+
+/**
+ * Keeps the elements and attributes of the core sanitizer's default preset
+ * that formatted text needs, so a result joined in the browser renders as
+ * safely as the one sanitized on the server.
+ */
+const ALLOWED_TAGS = new Set([
+  'a', 'abbr', 'acronym', 'address', 'article', 'aside', 'b', 'bdi', 'bdo', 'big', 'blockquote', 'br',
+  'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'dd', 'del', 'dfn', 'div', 'dl', 'dt', 'em',
+  'figcaption', 'figure', 'font', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'i', 'img',
+  'ins', 'kbd', 'li', 'main', 'mark', 'nav', 'nobr', 'ol', 'p', 'pre', 'q', 's', 'samp', 'section',
+  'small', 'span', 'strike', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead',
+  'time', 'tr', 'tt', 'u', 'ul', 'var', 'wbr',
+]);
+const GLOBAL_ATTRIBUTES = ['class', 'id', 'dir', 'lang', 'role', 'title'];
+const TAG_ATTRIBUTES = {
+  a: ['href', 'name', 'rel', 'target'],
+  img: ['alt', 'height', 'src', 'width'],
+  li: ['value'],
+  ol: ['reversed', 'start', 'type'],
+  td: ['colspan', 'rowspan', 'scope'],
+  th: ['colspan', 'rowspan', 'scope'],
+};
+const URL_SCHEMES = {
+  href: ['http', 'https', 'mailto', 'tel'],
+  src: ['http', 'https'],
+};
+
+/**
+ * Removes every element and attribute not allowed; a removed element keeps
+ * its content as the server's sanitizer does.
+ */
+function sanitize(html) {
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  body.querySelectorAll('*').forEach((element) => {
+    const tag = element.localName;
+    if (!ALLOWED_TAGS.has(tag)) {
+      element.replaceWith(...element.childNodes);
+      return;
+    }
+    const allowed = [...GLOBAL_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])];
+    [...element.attributes].forEach(({ name, value }) => {
+      if (!allowed.includes(name) && !name.startsWith('aria-') && !name.startsWith('data-')) {
+        element.removeAttribute(name);
+      } else if (URL_SCHEMES[name] && !isAllowedUrl(value, URL_SCHEMES[name])) {
+        element.removeAttribute(name);
+      }
+    });
+  });
+  return body.innerHTML;
+}
+
+/**
+ * A relative URL or one with an allowed scheme; browsers ignore control
+ * characters and whitespace in a scheme, so they are dropped first.
+ */
+function isAllowedUrl(url, schemes) {
+  const scheme = url.replace(/[\u0000-\u0020]/g, '').match(/^([^/?#]*?):/)?.[1].toLowerCase();
+  return scheme === undefined || schemes.includes(scheme);
+}
+
 class MergeView {
   constructor(section) {
     this.section = section;
@@ -59,8 +120,8 @@ class MergeView {
 
   /**
    * Fills the decided conflict chunks into the rendered result; an edited
-   * chunk is shown as entered, unmarked. Until a conflict chunk is decided,
-   * the result is the one sanitized on the server.
+   * chunk is shown unmarked. Until a conflict chunk is decided, the result
+   * is the one sanitized on the server; then it is sanitized here.
    */
   updateRendered(texts) {
     let undecided = 0;
@@ -82,7 +143,7 @@ class MergeView {
       return decided;
     }).join('');
     const conflicts = this.renderedChunks.filter((chunk) => chunk.conflict).length;
-    const srcdoc = undecided === conflicts ? this.sanitizedResult : this.documentStart + html + this.documentEnd;
+    const srcdoc = undecided === conflicts ? this.sanitizedResult : this.documentStart + sanitize(html) + this.documentEnd;
     if (this.resultFrame.srcdoc !== srcdoc) {
       this.resultFrame.srcdoc = srcdoc;
     }
