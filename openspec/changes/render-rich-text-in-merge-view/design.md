@@ -55,9 +55,12 @@ sanitized documents, the chunks and the undecided count for the dialog):
   HTML of its workspace and of its live text, so the browser can fill in a
   decision already marked.
 
-A token is wrapped only if it is not a tag and not only whitespace; it is
-re-tokenized with `TextTokenizer`, so a tag or an attribute value is never
-touched and the structure stays the same. Alternative: mark in the browser
+A token is wrapped only if it is not only whitespace and contains neither
+`<` nor `>`; it is re-tokenized with `TextTokenizer`, so a tag or an
+attribute value is never touched and the structure stays the same. For
+this, `TextTokenizer` lets a quoted attribute value contain `>` (for
+example `title="a > b"`), so such a tag stays one token; a lone `<` or
+`>` is never marked. Alternative: mark in the browser
 with a JS tokenizer. Rejected, as it would duplicate the tokenizer in two
 languages.
 

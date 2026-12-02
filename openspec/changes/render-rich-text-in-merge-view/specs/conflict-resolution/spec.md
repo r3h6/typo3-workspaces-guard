@@ -29,6 +29,11 @@ a value.
 - **WHEN** the user opens the merge view of Y in rendered mode
 - **THEN** the workspace column shows "one **2**" with "2" marked as changed and still bold
 
+#### Scenario: Tag with ">" in an attribute not marked
+- **GIVEN** workspace Y changed a link `<a href="/x" title="a > b">text</a>`
+- **WHEN** the user opens the merge view of Y in rendered mode
+- **THEN** only the changed text is marked and the tag, including the attribute value with ">", is unchanged
+
 ### Requirement: Rendered result follows the chunk decisions
 The rendered result SHALL show the merge result with every decided conflict
 chunk filled in and update when a decision changes. An undecided conflict
