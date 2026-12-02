@@ -31,6 +31,16 @@ final class RenderedMergeTest extends UnitTestCase
             '<p class="lead big">Hello</p>',
             '<p>Hello <mark>world</mark></p>',
         ];
+        yield 'attribute value with greater-than sign never marked' => [
+            '<p>one</p>', '<p>one <a title="a > b" href="/x">link</a></p>', '<p>one</p>',
+            '<p>one <a title="a > b" href="/x"><mark>link</mark></a></p>',
+            '<p>one</p>',
+        ];
+        yield 'less-than sign never marked' => [
+            'one', 'one < two', 'one',
+            'one < <mark>two</mark>',
+            'one',
+        ];
         yield 'element opened in a changed chunk and closed in another' => [
             '<p>one</p>', '<p>one</p><ul><li>a b</li></ul>', '<p>one</p>',
             '<p>one</p><ul><li><mark>a</mark> <mark>b</mark></li></ul>',

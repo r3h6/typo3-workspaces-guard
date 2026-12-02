@@ -23,6 +23,10 @@ final class TextTokenizerTest extends UnitTestCase
         yield 'windows line breaks' => ["one\r\ntwo\r\n\r\nthree", ['one', "\r\n", 'two', "\r\n\r\n", 'three']];
         yield 'multibyte characters' => ['Grüße ünd', ['Grüße', ' ', 'ünd']];
         yield 'less-than sign without tag end' => ['a < b', ['a', ' ', '<', ' ', 'b']];
+        yield 'greater-than sign inside quoted attribute values' => [
+            '<a title="a > b" data-x=\'c > d\' href="/x">link</a>',
+            ['<a title="a > b" data-x=\'c > d\' href="/x">', 'link', '</a>'],
+        ];
     }
 
     #[Test]

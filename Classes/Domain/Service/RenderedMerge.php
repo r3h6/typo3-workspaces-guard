@@ -11,7 +11,8 @@ use TYPO3\CMS\Core\Html\SanitizerBuilderFactory;
 /**
  * Builds the HTML of a merged rich-text field to render: each side and the
  * result as a whole, with the text a side changed in <mark>. Only text
- * tokens are marked, never a tag, so the markup keeps its structure.
+ * tokens are marked, never a tag or a token with "<" or ">", so the markup
+ * keeps its structure.
  */
 final readonly class RenderedMerge
 {
@@ -89,9 +90,11 @@ final readonly class RenderedMerge
         ));
     }
 
+    /**
+     * A token with "<" or ">" is never marked: it is a tag or part of one.
+     */
     private static function isText(string $token): bool
     {
-        $isTag = strlen($token) > 1 && $token[0] === '<' && str_ends_with($token, '>');
-        return !$isTag && trim($token) !== '';
+        return trim($token) !== '' && strpbrk($token, '<>') === false;
     }
 }

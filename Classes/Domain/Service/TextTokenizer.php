@@ -13,9 +13,10 @@ final readonly class TextTokenizer
 {
     /**
      * Byte-based on purpose: multibyte characters contain neither ASCII
-     * whitespace nor "<", so they stay inside a run.
+     * whitespace nor "<", so they stay inside a run. A ">" inside a quoted
+     * attribute value does not end the tag.
      */
-    private const TOKEN_PATTERN = '/<[^>]*>|\s+|[^<\s]+|</';
+    private const TOKEN_PATTERN = '/<[^>"\']*(?:(?:"[^"]*"|\'[^\']*\')[^>"\']*)*>|\s+|[^<\s]+|</';
 
     /**
      * @return list<string>
