@@ -87,16 +87,14 @@ final readonly class ConflictResolver
 
     /**
      * The schema of the version's record type, which carries the
-     * columnsOverrides of the type; the main schema for tables without types.
+     * columnsOverrides of the type, resolved as FormEngine does; the main
+     * schema for tables without types.
      */
     private function recordTypeSchema(string $table, int $versionUid): TcaSchema
     {
         $schema = $this->tcaSchemaFactory->get($table);
-        $typeField = $schema->getSubSchemaDivisorField()?->getName();
-        if ($typeField === null) {
-            return $schema;
-        }
-        $type = (string)(BackendUtility::getRecord($table, $versionUid, $typeField, '', false)[$typeField] ?? '');
+        $version = BackendUtility::getRecord($table, $versionUid, '*', '', false) ?? [];
+        $type = BackendUtility::getTCAtypeValue($table, $version);
         return $schema->hasSubSchema($type) ? $schema->getSubSchema($type) : $schema;
     }
 

@@ -36,9 +36,11 @@ Security Policy, and `rte_ckeditor` is not a dependency of this extension.
 
 ### Rich text is decided per record type
 `ConflictResolver::resolvableFields()` reads the field from the sub-schema of
-the version's record type (`TcaSchema::getSubSchema()` with the type value of
-the version), and checks `TextFieldType::isRichText()`. It falls back to the
-main schema when the table has no types. `ResolvableField` gets a
+the version's record type (`TcaSchema::getSubSchema()` with the type value
+`BackendUtility::getTCAtypeValue()` returns for the version, so an empty or
+unregistered type falls back to the default type as in FormEngine), and
+checks `TextFieldType::isRichText()`. It falls back to the main schema when
+the table has no types. `ResolvableField` gets a
 `richText` flag. Reading the main schema only would miss `columnsOverrides`,
 which is how core enables the RTE for `tt_content`.
 

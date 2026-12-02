@@ -20,6 +20,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Workspaces\Service\StagesService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -162,6 +163,22 @@ final class ConflictResolverTest extends FunctionalTestCase
         $editor->setWorkspace(1);
         self::assertSame(AccessProblem::NoEditAccess, $resolver->accessProblem('tt_content', $version, $editor), 'editor without content edit permission on page 1');
         $this->assertResolveDenied($resolver, $version, $editor, 'editor without content edit permission on page 1');
+
+        // A CType without type falls back to the default type, as in FormEngine
+        $this->inLive(['tt_content' => [10 => ['bodytext' => 'Live text 3']]]);
+        $GLOBALS['TCA']['tt_content']['types']['1'] = [
+            'showitem' => 'header, bodytext',
+            'columnsOverrides' => ['bodytext' => ['config' => ['enableRichtext' => true]]],
+        ];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        foreach (['empty' => '', 'unregistered' => 'unregistered'] as $case => $cType) {
+            $connection->update('tt_content', ['CType' => $cType], ['uid' => $version]);
+            $richText = [];
+            foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
+                $richText[$field->field] = $field->richText;
+            }
+            self::assertTrue($richText['bodytext'] ?? null, $case . ' CType: bodytext is rich text through columnsOverrides of default type 1');
+        }
     }
 
     private function assertResolveDenied(ConflictResolver $resolver, int $version, BackendUserAuthentication $user, string $case): void
