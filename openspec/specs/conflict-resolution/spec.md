@@ -75,6 +75,16 @@ value the user entered and remove the conflict of that field.
 - **WHEN** the user resolves Y by entering "e"
 - **THEN** the version has Y = "e" and Y is not in conflict
 
+### Requirement: Reject decisions on an outdated live value
+The dialog SHALL post, for every field, which live value it showed. Saving
+SHALL reject the decisions when the live value of a decided field changed
+since, save nothing, and show the dialog again with the current values.
+
+#### Scenario: Live changes while deciding
+- **GIVEN** the dialog shows field Y with live Y = "c"
+- **WHEN** live Y is changed to "d" and the user then saves a decision for Y
+- **THEN** the version is unchanged, Y stays in conflict and the dialog shows live Y = "d"
+
 ### Requirement: Resolving content restarts the review
 Resolving that changes the version's content SHALL be saved as a regular edit
 in the workspace, which records history and resets the stage to editing.

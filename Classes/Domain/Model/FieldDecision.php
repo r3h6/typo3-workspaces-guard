@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace R3H6\WorkspacesGuard\Domain\Model;
 
 /**
- * How a user resolves one field of a version.
+ * How a user resolves one field of a version. The live fingerprint names the
+ * live value the decision was made on; null skips that check.
  */
 final readonly class FieldDecision
 {
@@ -13,6 +14,7 @@ final readonly class FieldDecision
         public string $field,
         public Resolution $resolution,
         public ?string $manualValue = null,
+        public ?string $liveFingerprint = null,
     ) {
         if ($resolution === Resolution::Manual && $manualValue === null) {
             throw new \InvalidArgumentException(sprintf('Field "%s" needs a value to be resolved manually', $field), 1764500003);

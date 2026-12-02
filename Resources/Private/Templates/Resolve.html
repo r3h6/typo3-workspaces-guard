@@ -126,6 +126,7 @@
 
 <f:section name="Decision">
     <f:variable name="inputName" value="decisions[{row.name}]" />
+    <input type="hidden" name="liveFingerprint[{row.name}]" value="{row.field.liveFingerprint}">
     <div class="form-check">
         <input class="form-check-input" type="radio" name="{inputName}" value="" id="decision-{row.name}-none" checked>
         <label class="form-check-label" for="decision-{row.name}-none"><f:translate key="{ll}dialog.choice.undecided" /></label>

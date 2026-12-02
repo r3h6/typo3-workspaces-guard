@@ -13,6 +13,7 @@ use R3H6\WorkspacesGuard\Domain\Model\VersionState;
 use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
 use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
+use R3H6\WorkspacesGuard\Domain\Service\LiveChangedException;
 use R3H6\WorkspacesGuard\Domain\Service\VersionStateService;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -74,9 +75,25 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertNotContains('header', $this->state($version)->conflicts, 'take live: no conflict');
         self::assertNotContains('subheader', $this->state($version)->conflicts, 'keep workspace: no conflict');
 
-        // Keep workspace only: stage kept
+        // Live changes while the user decides: the decision is rejected
+        $seenLive = [];
+        foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
+            $seenLive[$field->field] = $field->liveFingerprint;
+        }
+        $this->inLive(['tt_content' => [10 => ['bodytext' => 'Live text 2 edited']]]);
+        $stateBefore = $this->state($version);
+        try {
+            $resolver->resolve('tt_content', $version, [new FieldDecision('bodytext', Resolution::Manual, 'WS text 2', $seenLive['bodytext'])], $this->user);
+            self::fail('live bodytext changed after the dialog showed it: deciding it is rejected');
+        } catch (LiveChangedException) {
+        }
+        self::assertSame('WS text', $this->row($version)['bodytext'], 'live changed while deciding: version bodytext unchanged');
+        self::assertEquals($stateBefore, $this->state($version), 'live changed while deciding: bodytext stays a conflict');
+        $this->inLive(['tt_content' => [10 => ['bodytext' => 'Live text 2']]]);
+
+        // Keep workspace only, live back at the value seen: stage kept
         $this->setStage($version, StagesService::STAGE_PUBLISH_ID);
-        $resolver->resolve('tt_content', $version, [new FieldDecision('bodytext', Resolution::KeepWorkspace)], $this->user);
+        $resolver->resolve('tt_content', $version, [new FieldDecision('bodytext', Resolution::KeepWorkspace, null, $seenLive['bodytext'])], $this->user);
         self::assertSame(StagesService::STAGE_PUBLISH_ID, (int)$this->row($version)['t3ver_stage'], 'stage kept after keep workspace only');
         self::assertNotContains('bodytext', $this->state($version)->conflicts, 'keep workspace only: no conflict');
 

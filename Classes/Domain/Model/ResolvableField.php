@@ -10,6 +10,12 @@ namespace R3H6\WorkspacesGuard\Domain\Model;
  */
 final readonly class ResolvableField
 {
+    /**
+     * Identifies the live value shown, so a decision on it can be checked
+     * against the live value when it is saved.
+     */
+    public string $liveFingerprint;
+
     public function __construct(
         public string $field,
         public bool $originalKnown,
@@ -18,5 +24,12 @@ final readonly class ResolvableField
         public ?string $workspace,
         public bool $onlyKeepWorkspace,
         public ?MergeResult $merge = null,
-    ) {}
+    ) {
+        $this->liveFingerprint = self::fingerprint($live);
+    }
+
+    public static function fingerprint(?string $value): string
+    {
+        return hash('sha256', serialize($value));
+    }
 }

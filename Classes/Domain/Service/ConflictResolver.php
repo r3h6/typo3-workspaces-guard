@@ -22,7 +22,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * Resolves conflicts of a version field by field. Content changes are saved
  * as a regular edit in the workspace (history, permissions, stage reset);
- * afterwards every resolved field is rebased on the current live value.
+ * afterwards every resolved field is rebased on the current live value. A
+ * decision made on a live value that has changed since is rejected.
  */
 final readonly class ConflictResolver
 {
@@ -148,6 +149,9 @@ final readonly class ConflictResolver
             }
             if ($decision->resolution !== Resolution::KeepWorkspace && $this->isInlineField($table, $decision->field)) {
                 throw new \InvalidArgumentException(sprintf('Inline field %s.%s can only keep the workspace value', $table, $decision->field), 1764500005);
+            }
+            if ($decision->liveFingerprint !== null && $decision->liveFingerprint !== ResolvableField::fingerprint($liveValues[$decision->field])) {
+                throw new LiveChangedException(sprintf('The live value of %s.%s changed while deciding; decide the field again', $table, $decision->field), 1764500010);
             }
             $value = match ($decision->resolution) {
                 Resolution::TakeLive => $liveValues[$decision->field],

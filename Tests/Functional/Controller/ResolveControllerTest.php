@@ -49,6 +49,10 @@ final class ResolveControllerTest extends FunctionalTestCase
         }
         self::assertStringNotContainsString('data-workspacesguard-merge="header_layout"', $body, 'select field header_layout is not shown in the merge view');
         self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout is shown with its values and edit manually');
+        preg_match_all('/name="liveFingerprint\[(\w+)\]" value="(\w+)"/', $body, $matches);
+        $liveFingerprints = array_combine($matches[1], $matches[2]);
+        ksort($liveFingerprints);
+        self::assertSame(['bodytext', 'header', 'header_layout', 'subheader'], array_keys($liveFingerprints), 'dialog posts the live value it shows of every field');
 
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => 10])->getBody();
         self::assertStringContainsString('name="decisions[header]"', $body, 'dialog opened with the live uid shows the version of the current workspace');
@@ -59,6 +63,14 @@ final class ResolveControllerTest extends FunctionalTestCase
 
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
             'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual'],
+            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2'],
+            'liveFingerprint' => ['header' => str_repeat('0', 64)] + $liveFingerprints,
+        ]);
+        self::assertNotSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'decisions on an outdated live value resolve nothing');
+
+        $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
+            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual'],
+            'liveFingerprint' => $liveFingerprints,
             'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2'],
             'chunks' => ['header' => ['both']],
         ]);

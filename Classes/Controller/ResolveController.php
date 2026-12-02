@@ -84,7 +84,8 @@ final readonly class ResolveController
             $resolution = Resolution::tryFrom((string)$choice);
             if ($resolution !== null) {
                 $manualValue = $resolution === Resolution::Manual ? (string)($body['manual'][$field] ?? '') : null;
-                $decisions[] = new FieldDecision((string)$field, $resolution, $manualValue);
+                $liveFingerprint = (string)($body['liveFingerprint'][$field] ?? '');
+                $decisions[] = new FieldDecision((string)$field, $resolution, $manualValue, $liveFingerprint);
             }
         }
         if ($decisions === []) {
