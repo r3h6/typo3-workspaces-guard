@@ -9,3 +9,8 @@ delete them when done or promoted into a planned change.
 - [ ] 2026-12-01 — Route *.<project>.ddev.site to .worktrees/<name>/.Build/public (wildcard additional_hostnames + regex nginx server block, one ddev restart) to browse worktrees. (from: openspec-ship 2.x)
 - [ ] 2026-12-02 — Add `composer test:unit`/`test:functional` scripts and brianium/paratest; the openspec-ship workflow calls them but composer.json has neither. (from: add-merge-view-to-resolve-dialog)
 - [ ] 2026-12-02 — Resolving a field whose value is not valid UTF-8 throws: VersionStateRepository stores the values as JSON (Malformed UTF-8). (from: add-merge-view-to-resolve-dialog review)
+- [ ] 2026-12-02 — Decide whether ConflictResolver's new required TextMerge constructor parameter (b056b04) counts as public API needing [!!!]; it is only built through DI. (from: add-merge-view-to-resolve-dialog review)
+- [ ] 2026-12-02 — Chunk "Edit" textarea in Resolve.html drops a leading line feed and turns CRLF into LF; emit a newline after the opening tag or fill it from the JSON chunk. (from: add-merge-view-to-resolve-dialog review)
+- [ ] 2026-12-02 — TextTokenizer's <[^>]*> turns plain text between a stray '<' and '>' into one token, causing oversized conflicts; only match tag-like strings. (from: add-merge-view-to-resolve-dialog review)
+- [ ] 2026-12-02 — TokenDiff keeps a full diagonal copy per round (~56 MB at the 1000-edit limit), risking memory exhaustion; store only -d..d or use linear-space Myers. (from: add-merge-view-to-resolve-dialog review)
+- [ ] 2026-12-02 — Read-only resolve dialog shows the "decide each conflict" hint and empty result cells although it has no controls; hide them with accessProblem. (from: add-merge-view-to-resolve-dialog review)
