@@ -6,6 +6,7 @@
 .ddev/**/*phpmyadmin*
 .ddev/*local*
 .claude/settings.local.json
+.claude/notes/
 .claude/commands/opsx/
 .claude/skills/openspec*
 .claude/skills/neuron-*
