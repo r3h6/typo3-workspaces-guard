@@ -39,6 +39,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         $version = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', 10, 'uid')['uid'];
 
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
+        self::assertStringNotContainsString('module-docheader', $body, 'dialog in the modal has no empty module docheader');
         foreach (['Intro', 'Live header', 'WS header', 'name="decisions[header]"', 'name="decisions[subheader]"'] as $expected) {
             self::assertStringContainsString($expected, $body, 'dialog for tt_content:' . $version . ' shows ' . $expected);
         }

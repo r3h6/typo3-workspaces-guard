@@ -1,3 +1,19 @@
+/* One frame per field, so its views and decision read as one */
+.workspacesguard-field {
+  margin-bottom: 1.5rem;
+  padding: 0 1rem 1rem;
+  border: 1px solid var(--typo3-component-border-color, #ccc);
+  border-radius: var(--typo3-component-border-radius, 0.25rem);
+  background-color: var(--typo3-component-bg, transparent);
+}
+
+.workspacesguard-field > legend {
+  float: none;
+  width: auto;
+  margin-bottom: 0.5rem;
+  padding: 0 0.5rem;
+}
+
 .workspacesguard-merge-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -55,17 +71,6 @@
   overflow-wrap: anywhere;
   max-height: 16rem;
   overflow: auto;
-}
-
-.workspacesguard-inline-merge {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.25rem 0.5rem;
-  align-items: baseline;
-}
-
-.workspacesguard-inline-merge > .workspacesguard-merge-head {
-  font-weight: bold;
 }
 
 .workspacesguard-inline-choice {

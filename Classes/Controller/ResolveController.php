@@ -51,6 +51,8 @@ final readonly class ResolveController
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
         $view = $this->moduleTemplateFactory->create($request);
+        // The modal has its own title and close button.
+        $view->getDocHeaderComponent()->disable();
         $table = (string)($request->getQueryParams()['table'] ?? '');
         $versionUid = $this->versionUid($table, (int)($request->getQueryParams()['uid'] ?? 0));
         if ($versionUid === null || !$this->mayRead($table, $versionUid)) {

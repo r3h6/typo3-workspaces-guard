@@ -43,8 +43,8 @@
 </f:section>
 
 <f:section name="Field">
-    <section class="mb-4" data-workspacesguard-field="{row.name}" data-kind="{row.kind}" data-separator="{row.field.merge.separator}" data-html-separator="{row.preview.separator}" data-chunks="{row.field.merge.chunks -> f:format.json()}" data-preview-chunks="{row.preview.chunks -> f:format.json()}">
-        <h2 class="h4">{row.label} <code>{row.name}</code></h2>
+    <fieldset class="workspacesguard-field" data-workspacesguard-field="{row.name}" data-kind="{row.kind}" data-separator="{row.field.merge.separator}" data-html-separator="{row.preview.separator}" data-chunks="{row.field.merge.chunks -> f:format.json()}" data-preview-chunks="{row.preview.chunks -> f:format.json()}">
+        <legend class="h4">{row.label} <code>{row.name}</code></legend>
         <f:if condition="{row.mergeView}">
             <div class="btn-group mb-2" role="group">
                 <button type="button" class="btn btn-default active" data-merge-mode="preview"><f:translate key="{ll}dialog.mode.preview" /></button>
@@ -79,7 +79,7 @@
         <f:if condition="!{accessProblem}">
             <f:render section="Decision" arguments="{row: row, ll: ll, editUrl: editUrl}" />
         </f:if>
-    </section>
+    </fieldset>
 </f:section>
 
 <f:section name="Columns">
@@ -106,14 +106,7 @@
 <f:section name="Result"><f:if condition="{row.field.merge}"><f:then>{row.preview.result -> f:format.raw()}</f:then><f:else><em class="workspacesguard-not-decided" data-not-decided><f:translate key="{ll}dialog.notDecided" /></em></f:else></f:if></f:section>
 
 <f:section name="InlineMerge">
-    <div class="workspacesguard-inline-merge">
-        <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.workspace" /></div>
-        <div class="workspacesguard-preview-cell" data-preview="workspace">{row.preview.workspace -> f:format.raw()}</div>
-        <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.result" /></div>
-        <div class="workspacesguard-preview-cell" data-preview="result"><f:render section="Result" arguments="{row: row, ll: ll}" /></div>
-        <div class="workspacesguard-merge-head"><f:translate key="{ll}dialog.live" /></div>
-        <div class="workspacesguard-preview-cell" data-preview="live">{row.preview.live -> f:format.raw()}</div>
-    </div>
+    <f:render section="Columns" arguments="{row: row, ll: ll}" />
     <f:if condition="!{accessProblem}">
         <f:for each="{row.field.merge.chunks}" as="chunk" iteration="iteration">
             <f:if condition="{chunk.conflict}">
@@ -173,11 +166,11 @@
 <f:section name="Decision">
     <f:variable name="inputName" value="decisions[{row.name}]" />
     <input type="hidden" name="liveFingerprint[{row.name}]" value="{row.field.liveFingerprint}">
-    <div class="form-check">
+    <div class="form-check form-check-inline">
         <input class="form-check-input" type="radio" name="{inputName}" value="" id="decision-{row.name}-none" checked>
         <label class="form-check-label" for="decision-{row.name}-none"><f:translate key="{ll}dialog.choice.undecided" /></label>
     </div>
-    <div class="form-check">
+    <div class="form-check form-check-inline">
         <input class="form-check-input" type="radio" name="{inputName}" value="workspace" id="decision-{row.name}-workspace">
         <label class="form-check-label" for="decision-{row.name}-workspace"><f:translate key="{ll}dialog.choice.workspace" /></label>
     </div>
@@ -187,19 +180,19 @@
             <a href="{editUrl}" target="_top"><f:translate key="{ll}dialog.editRecord" /></a>
         </f:then>
         <f:else>
-            <div class="form-check">
+            <div class="form-check form-check-inline">
                 <input class="form-check-input" type="radio" name="{inputName}" value="live" id="decision-{row.name}-live">
                 <label class="form-check-label" for="decision-{row.name}-live"><f:translate key="{ll}dialog.choice.live" /></label>
             </div>
             <f:if condition="{row.field.merge}">
-                <div class="form-check">
+                <div class="form-check form-check-inline">
                     <input class="form-check-input" type="radio" name="{inputName}" value="merge" id="decision-{row.name}-merge" data-merge-result-choice{f:if(condition: row.field.merge.conflicts, then: ' disabled')}>
                     <label class="form-check-label" for="decision-{row.name}-merge"><f:translate key="{ll}dialog.choice.mergeResult" /></label>
                 </div>
                 <input type="hidden" name="merge[{row.name}]" value="{row.field.merge.text}" data-merge-output>
             </f:if>
             <f:if condition="!{row.field.merge} || {row.kind} == 'list'">
-                <div class="form-check">
+                <div class="form-check form-check-inline">
                     <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
                     <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
                 </div>
