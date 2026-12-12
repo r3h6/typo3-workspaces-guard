@@ -68,7 +68,9 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertSame('Category one', $this->column($sections['categories'], 'workspace'), 'categories workspace column shows the category title');
         foreach ($sections as $field => $section) {
             self::assertStringNotContainsString('data-original', $section, $field . ' shows no original line, its marks show the changes');
+            self::assertStringNotContainsString('data-merge-hint', $section, $field . ' does not repeat the merge hint');
         }
+        self::assertSame(1, substr_count($body, 'data-merge-hint'), 'dialog with merged fields shows the merge hint once');
         foreach (['id="decision-categories-merge" data-merge-result-choice>', 'name="merge[categories]" value="2,1" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $sections['categories'], 'category added on live only is pre-filled without conflict: ' . $expected);
         }

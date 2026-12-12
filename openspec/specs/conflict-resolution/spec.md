@@ -25,7 +25,8 @@ workspace value, the result and the live value side by side, followed by
 the decisions for the field. No field SHALL name its original value; the
 workspace and live columns mark what each side changed instead. Text
 fields whose value is not valid UTF-8 SHALL show their raw values and
-offer no merge.
+offer no merge. A dialog with merged fields SHALL explain the merge result
+once, not in every field.
 
 #### Scenario: Dialog content
 - **GIVEN** the version of A in W changed the select field Y from "a" to "b" and live Y is "c"
@@ -36,6 +37,11 @@ offer no merge.
 - **GIVEN** the version of A in W changed the text field Y from "a b" to "a 2" and live Y is "1 b"
 - **WHEN** the user opens the resolve dialog for the version
 - **THEN** field Y names no original and marks "2" as the workspace change and "1" as the live change
+
+#### Scenario: Merge explained once
+- **GIVEN** the version of A in W has merged text in the fields X and Y
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** the dialog explains the merge result once above the fields and not in X or Y
 
 #### Scenario: Same frame for every field kind
 - **GIVEN** the version of A in W has conflicts in the rich-text field X, the text field Y and the select field Z

@@ -25,6 +25,9 @@
         <f:if condition="{fields}">
             <f:then>
                 <p><f:translate key="{ll}dialog.intro" arguments="{0: recordTitle}" /></p>
+                <f:if condition="{hasMerge}">
+                    <p class="text-body-secondary" data-merge-hint><f:translate key="{ll}dialog.mergeHint" /></p>
+                </f:if>
                 <form method="post">
                     <f:for each="{rows}" as="row">
                         <f:render section="Field" arguments="{row: row, ll: ll, accessProblem: accessProblem, editUrl: editUrl}" />
@@ -53,7 +56,6 @@
         </f:if>
         <div class="mb-2" data-merge-preview>
             <f:if condition="{row.field.merge}">
-                <p class="text-body-secondary mb-1"><f:translate key="{ll}dialog.mergeHint" /></p>
                 <p data-undecided-hint{f:if(condition: '!{row.preview.undecided}', then: ' hidden')}>
                     <f:translate key="{ll}dialog.undecided" /> <strong data-undecided-count>{row.preview.undecided}</strong>
                     <f:if condition="{row.mergeView}">

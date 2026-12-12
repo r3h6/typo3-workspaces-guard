@@ -77,6 +77,7 @@ final readonly class ResolveController
             'recordTitle' => BackendUtility::getRecordTitle($table, $version),
             'fields' => $fields,
             'rows' => $this->rows($table, $fields),
+            'hasMerge' => array_filter($fields, static fn(ResolvableField $field): bool => $field->merge !== null) !== [],
             'accessProblem' => $accessProblem?->value,
             'workspaceTitle' => (string)(BackendUtility::getRecord('sys_workspace', (int)($version['t3ver_wsid'] ?? 0), 'title')['title'] ?? ''),
             'editUrl' => (string)$this->uriBuilder->buildUriFromRoute('record_edit', ['edit' => [$table => [(int)($version['t3ver_oid'] ?? 0) => 'edit']]]),
