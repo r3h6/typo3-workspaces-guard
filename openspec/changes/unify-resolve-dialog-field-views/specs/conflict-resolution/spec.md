@@ -157,6 +157,16 @@ relationship) SHALL be decided as a whole value, not merged item by item.
 - **WHEN** the user saves with "Use merge result"
 - **THEN** the version has the categories "Vegetables, Fruit" and the field is not in conflict
 
+### Requirement: Manual edit of list fields
+Besides its merge result, a list field SHALL be offered for manual editing
+as a whole value, so the user can set an order or item list the merge does
+not produce.
+
+#### Scenario: Custom order by manual edit
+- **GIVEN** the categories merge result is "Vegetables, Fruit" without conflict
+- **WHEN** the user edits the list manually to "Fruit, Vegetables" and saves
+- **THEN** the version has the categories "Fruit, Vegetables" in that order
+
 ### Requirement: Original of untouched relation fields
 A relation field the workspace did not change, which conflicts because live
 changed it, SHALL show the workspace value as its original value, and its

@@ -33,6 +33,12 @@ final readonly class ResolveController
 {
     private const LABELS = 'LLL:EXT:workspaces_guard/Resources/Private/Language/locallang.xlf:';
 
+    /**
+     * The choice that saves the merge result, posted apart from the manual
+     * value so a field can offer both.
+     */
+    private const MERGE_RESULT = 'merge';
+
     public function __construct(
         private ConflictResolver $conflictResolver,
         private VersionReadAccess $versionReadAccess,
@@ -83,9 +89,13 @@ final readonly class ResolveController
     {
         $decisions = [];
         foreach ((array)($body['decisions'] ?? []) as $field => $choice) {
-            $resolution = Resolution::tryFrom((string)$choice);
+            $resolution = $choice === self::MERGE_RESULT ? Resolution::Manual : Resolution::tryFrom((string)$choice);
             if ($resolution !== null) {
-                $manualValue = $resolution === Resolution::Manual ? (string)($body['manual'][$field] ?? '') : null;
+                $manualValue = match (true) {
+                    $choice === self::MERGE_RESULT => (string)($body['merge'][$field] ?? ''),
+                    $resolution === Resolution::Manual => (string)($body['manual'][$field] ?? ''),
+                    default => null,
+                };
                 $liveFingerprint = (string)($body['liveFingerprint'][$field] ?? '');
                 $decisions[] = new FieldDecision((string)$field, $resolution, $manualValue, $liveFingerprint);
             }

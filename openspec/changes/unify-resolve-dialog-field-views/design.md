@@ -75,6 +75,12 @@ joins the non-empty chunk results with it. The browser joins the same way.
 This keeps chunk decisions, "Use merge result" and the undecided check the
 same for text and lists.
 
+A list keeps "Edit manually" with the raw value list next to "Use merge
+result", for an order or list the merge cannot produce. Both post a value,
+so the merge result is posted as `decisions[f]=merge` with `merge[f]` and
+the manual value as `decisions[f]=manual` with `manual[f]`;
+`ResolveController` saves both as a manual resolution.
+
 Alternative: a separate `ListMergeResult` and template path. Rejected: it
 duplicates the decision handling the spec wants identical.
 

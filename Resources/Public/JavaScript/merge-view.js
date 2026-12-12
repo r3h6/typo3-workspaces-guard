@@ -5,8 +5,8 @@
  * escaped manual value, or "not decided" for a field without merge.
  *
  * A merged field joins its merged chunks and decided conflict chunks into
- * the merge result (list items with ","), writes it into the field's manual
- * value and fills the decided chunks into the result column, marked as the
+ * the merge result (list items with ","), writes it into the field's merge
+ * result value and fills the decided chunks into the result column, marked as the
  * chosen side; an edited chunk is unmarked. "Use merge result" stays
  * disabled until every conflict chunk is decided. Fields with a merge view
  * start in the preview and switch to it.
@@ -151,10 +151,10 @@ class FieldView {
       html = this.columnHtml(this.workspace);
     } else if (decision === 'live') {
       html = this.columnHtml(this.live);
-    } else if (this.chunks) {
-      html = this.mergeHtml(texts);
     } else if (decision === 'manual' && this.manual) {
       html = this.richText ? sanitize(this.manual.value) : escapeHtml(this.manual.value);
+    } else if (this.chunks) {
+      html = this.mergeHtml(texts);
     } else {
       html = null;
     }

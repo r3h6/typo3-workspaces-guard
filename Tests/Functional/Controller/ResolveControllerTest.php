@@ -42,10 +42,10 @@ final class ResolveControllerTest extends FunctionalTestCase
         foreach (['Intro', 'Live header', 'WS header', 'name="decisions[header]"', 'name="decisions[subheader]"'] as $expected) {
             self::assertStringContainsString($expected, $body, 'dialog for tt_content:' . $version . ' shows ' . $expected);
         }
-        foreach (['name="chunks[header][0]"', 'id="decision-header-manual" data-merge-result-choice disabled', 'name="manual[header]" value="" data-merge-output'] as $expected) {
+        foreach (['name="chunks[header][0]"', 'id="decision-header-merge" data-merge-result-choice disabled', 'name="merge[header]" value="" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $body, 'text field header is merged with a conflict chunk to decide: ' . $expected);
         }
-        foreach (['id="decision-bodytext-manual" data-merge-result-choice>', 'name="manual[bodytext]" value="New text 2" data-merge-output'] as $expected) {
+        foreach (['id="decision-bodytext-merge" data-merge-result-choice>', 'name="merge[bodytext]" value="New text 2" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $body, 'text field bodytext without conflict chunks has its merge result without JavaScript: ' . $expected);
         }
         $sections = $this->fieldSections($body);
@@ -66,9 +66,11 @@ final class ResolveControllerTest extends FunctionalTestCase
         );
         self::assertSame('Category one', $this->column($sections['categories'], 'workspace'), 'categories workspace column shows the category title');
         self::assertStringContainsString('Original:', $sections['categories'], 'categories untouched in the workspace show their original');
-        foreach (['id="decision-categories-manual" data-merge-result-choice>', 'name="manual[categories]" value="2,1" data-merge-output'] as $expected) {
+        foreach (['id="decision-categories-merge" data-merge-result-choice>', 'name="merge[categories]" value="2,1" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $sections['categories'], 'category added on live only is pre-filled without conflict: ' . $expected);
         }
+        self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[categories]" rows="2">1</textarea>', $sections['categories'], 'list field categories can be edited manually besides its merge result');
+        self::assertStringNotContainsString('name="manual[bodytext]"', $sections['bodytext'], 'merged text field bodytext is edited chunk by chunk, not as a whole');
         self::assertSame('<mark class="workspacesguard-ws">Layout 1</mark>', $this->column($sections['header_layout'], 'workspace'), 'select field header_layout shows its item label');
         self::assertStringContainsString('data-not-decided', $this->column($sections['header_layout'], 'result'), 'select field header_layout without decision is not decided');
         self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout can be edited manually');
@@ -113,22 +115,25 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('name="decisions[subheader]"', $body, 'single field dialog hides subheader');
 
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
-            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual', 'categories' => 'manual'],
-            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
+            'decisions' => ['header' => 'merge', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'merge', 'categories' => 'merge'],
+            'merge' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
             'liveFingerprint' => ['header' => str_repeat('0', 64)] + $liveFingerprints,
         ]);
         self::assertNotSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'decisions on an outdated live value resolve nothing');
 
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
-            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual', 'categories' => 'manual'],
+            'decisions' => ['header' => 'merge', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'merge', 'categories' => 'manual'],
             'liveFingerprint' => $liveFingerprints,
-            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
+            'merge' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
+            'manual' => ['header' => 'Ignored manual header', 'categories' => '1,2'],
             'chunks' => ['header' => ['both']],
         ]);
         self::assertSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decisions resolve the conflicts');
         $row = BackendUtility::getRecord('tt_content', $version, 'header,header_layout', '', false);
         self::assertSame('WS header Live header', $row['header'], 'posted merge result writes the merged value');
         self::assertSame(2, (int)$row['header_layout'], 'posted take live writes the live value');
+        $categories = $this->get(ConnectionPool::class)->getConnectionForTable('sys_category_record_mm')->select(['uid_local'], 'sys_category_record_mm', ['uid_foreign' => $version, 'tablenames' => 'tt_content', 'fieldname' => 'categories'], [], ['sorting_foreign' => 'ASC'])->fetchFirstColumn();
+        self::assertSame([1, 2], array_map('intval', $categories), 'posted manual value of list field categories writes its custom order');
 
         $admin->setWorkspace(0);
         $this->process($admin, ['tt_content' => [10 => ['subheader' => 'Livesub2']]]);
