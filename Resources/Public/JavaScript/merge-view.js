@@ -12,6 +12,8 @@
  * start in the preview and switch to it.
  */
 
+import DocumentService from '@typo3/core/document-service.js';
+
 /**
  * Keeps the elements and attributes of the core sanitizer's default preset
  * that formatted text needs, so a result joined in the browser renders as
@@ -246,4 +248,7 @@ class FieldView {
   }
 }
 
-document.querySelectorAll('[data-workspacesguard-field]').forEach((section) => new FieldView(section));
+// The module loads async in the head and can run before the fields exist.
+DocumentService.ready().then(() => {
+  document.querySelectorAll('[data-workspacesguard-field]').forEach((section) => new FieldView(section));
+});
