@@ -22,14 +22,20 @@ affected fields, and SHALL open the resolve dialog for a listed version.
 ### Requirement: Show conflicting fields side by side
 The resolve dialog SHALL show every field to decide in the same frame: the
 workspace value, the result and the live value side by side, followed by
-the decisions for the field. The original value SHALL be named where it is
-known. Text fields whose value is not valid UTF-8 SHALL show their raw
-values and offer no merge.
+the decisions for the field. No field SHALL name its original value; the
+workspace and live columns mark what each side changed instead. Text
+fields whose value is not valid UTF-8 SHALL show their raw values and
+offer no merge.
 
 #### Scenario: Dialog content
-- **GIVEN** the version of A in W changed Y from "a" to "b" and live Y is "c"
+- **GIVEN** the version of A in W changed the select field Y from "a" to "b" and live Y is "c"
 - **WHEN** the user opens the resolve dialog for the version
-- **THEN** field Y is shown with original "a", workspace "b", a result and live "c"
+- **THEN** field Y is shown with workspace "b", a result and live "c", and names no original
+
+#### Scenario: Changes marked instead of an original
+- **GIVEN** the version of A in W changed the text field Y from "a b" to "a 2" and live Y is "1 b"
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** field Y names no original and marks "2" as the workspace change and "1" as the live change
 
 #### Scenario: Same frame for every field kind
 - **GIVEN** the version of A in W has conflicts in the rich-text field X, the text field Y and the select field Z
@@ -396,10 +402,10 @@ not produce.
 
 ### Requirement: Original of untouched relation fields
 A relation field the workspace did not change, which conflicts because live
-changed it, SHALL show the workspace value as its original value, and its
+changed it, SHALL use the workspace value as its original value, and its
 changes SHALL be attributed to live only.
 
 #### Scenario: Category added on live only
 - **GIVEN** the version of A in W did not change the categories "Fruit" and live added "Vegetables"
 - **WHEN** the user opens the resolve dialog for the version
-- **THEN** the categories field shows original "Fruit" and marks "Vegetables" as a live change
+- **THEN** the categories merge "Vegetables" in without conflict and mark it as a live change

@@ -118,7 +118,6 @@ final class FieldPreviewTest extends UnitTestCase
         );
         self::assertSame('An <mark class="workspacesguard-ws">pear</mark> a day', $preview['workspace'], 'workspace column marks only its change');
         self::assertSame('<mark class="workspacesguard-live">One</mark> apple a day', $preview['live'], 'live column marks only its change');
-        self::assertSame('An apple a day', $preview['original'], 'original is the escaped text');
         self::assertSame(0, $preview['undecided'], 'non-overlapping changes: nothing to decide');
     }
 

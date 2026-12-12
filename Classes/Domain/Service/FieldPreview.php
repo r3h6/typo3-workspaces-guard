@@ -54,7 +54,7 @@ final readonly class FieldPreview
      * decisions; for rich text the whole columns are sanitized, the chunks
      * are not, as a chunk alone is no valid HTML.
      *
-     * @return array{original: ?string, workspace: string, result: ?string, live: string, chunks: list<array{conflict: bool, result: string, workspace: ?string, live: ?string}>, undecided: int, separator: string}
+     * @return array{workspace: string, result: ?string, live: string, chunks: list<array{conflict: bool, result: string, workspace: ?string, live: ?string}>, undecided: int, separator: string}
      */
     public function preview(string $table, ResolvableField $field): array
     {
@@ -62,7 +62,6 @@ final readonly class FieldPreview
         $merge = $field->merge ?? ($field->kind === FieldKind::Child ? $this->listMerge->merge($field->originalKnown ? (string)$field->original : null, (string)$field->workspace, (string)$field->live) : null);
         if ($merge === null) {
             return [
-                'original' => $field->originalKnown ? $labels($field->original) : null,
                 'workspace' => $this->markedWhole($labels($field->workspace), !$field->originalKnown || $field->workspace !== $field->original, self::MARK_WORKSPACE),
                 'result' => null,
                 'live' => $this->markedWhole($labels($field->live), !$field->originalKnown || $field->live !== $field->original, self::MARK_LIVE),
@@ -74,7 +73,6 @@ final readonly class FieldPreview
         if ($field->kind === FieldKind::List || $field->kind === FieldKind::Child) {
             $chunks = $this->listChunks($merge, $labels);
             return [
-                'original' => $field->originalKnown ? implode(self::LIST_SEPARATOR, array_map($labels, self::items((string)$field->original))) : null,
                 'workspace' => self::joined(array_map(fn(MergeChunk $chunk): string => $this->listItem($chunk, $chunk->workspace, $chunk->isWorkspaceChanged(), self::workspaceClass($chunk), $labels), $merge->chunks), self::LIST_SEPARATOR),
                 'result' => $field->merge === null ? null : self::joined(array_column($chunks, 'result'), self::LIST_SEPARATOR),
                 'live' => self::joined(array_map(fn(MergeChunk $chunk): string => $this->listItem($chunk, $chunk->live, $chunk->isLiveChanged(), self::liveClass($chunk), $labels), $merge->chunks), self::LIST_SEPARATOR),
@@ -85,7 +83,6 @@ final readonly class FieldPreview
         }
         $chunks = $this->chunks($merge, $field->kind);
         $preview = [
-            'original' => $field->originalKnown ? $this->originalText($field) : null,
             'workspace' => $this->workspace($merge, $field->kind),
             'result' => $this->result($merge, $field->kind),
             'live' => $this->live($merge, $field->kind),
@@ -175,16 +172,6 @@ final readonly class FieldPreview
             },
             $this->tokenizer->tokenize($text)
         ));
-    }
-
-    /**
-     * The original text; of rich text only its text content, as the source
-     * is hard to read.
-     */
-    private function originalText(ResolvableField $field): string
-    {
-        $original = (string)$field->original;
-        return self::escape($field->kind === FieldKind::RichText ? trim(strip_tags($original)) : $original);
     }
 
     private function markedWhole(string $html, bool $changed, string $class): string

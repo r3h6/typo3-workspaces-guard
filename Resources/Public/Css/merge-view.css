@@ -81,11 +81,6 @@
   margin-right: 0.5rem;
 }
 
-.workspacesguard-original {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .workspacesguard-not-decided {
   color: var(--typo3-text-color-variant, #737373);
 }

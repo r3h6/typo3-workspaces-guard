@@ -51,13 +51,6 @@
                 <button type="button" class="btn btn-default" data-merge-mode="source"><f:translate key="{ll}dialog.mode.source" /></button>
             </div>
         </f:if>
-        <p class="mb-2" data-original>
-            <f:translate key="{ll}dialog.original" />:
-            <f:if condition="{row.field.originalKnown}">
-                <f:then><span class="workspacesguard-original">{row.preview.original -> f:format.raw()}</span></f:then>
-                <f:else><em><f:translate key="{ll}dialog.originalUnknown" /></em></f:else>
-            </f:if>
-        </p>
         <div class="mb-2" data-merge-preview>
             <f:if condition="{row.field.merge}">
                 <p class="text-body-secondary mb-1"><f:translate key="{ll}dialog.mergeHint" /></p>

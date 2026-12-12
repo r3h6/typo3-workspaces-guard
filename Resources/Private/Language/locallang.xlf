@@ -26,12 +26,6 @@
             <trans-unit id="dialog.nothingToResolve">
                 <source>This version has no conflicts.</source>
             </trans-unit>
-            <trans-unit id="dialog.original">
-                <source>Original</source>
-            </trans-unit>
-            <trans-unit id="dialog.originalUnknown">
-                <source>unknown</source>
-            </trans-unit>
             <trans-unit id="dialog.live">
                 <source>Live</source>
             </trans-unit>
