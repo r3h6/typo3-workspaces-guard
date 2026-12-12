@@ -26,9 +26,6 @@
             <trans-unit id="dialog.nothingToResolve">
                 <source>This version has no conflicts.</source>
             </trans-unit>
-            <trans-unit id="dialog.field">
-                <source>Field</source>
-            </trans-unit>
             <trans-unit id="dialog.original">
                 <source>Original</source>
             </trans-unit>
@@ -40,9 +37,6 @@
             </trans-unit>
             <trans-unit id="dialog.workspace">
                 <source>Workspace</source>
-            </trans-unit>
-            <trans-unit id="dialog.decision">
-                <source>Decision</source>
             </trans-unit>
             <trans-unit id="dialog.choice.undecided">
                 <source>Decide later</source>
@@ -62,17 +56,20 @@
             <trans-unit id="dialog.result">
                 <source>Result</source>
             </trans-unit>
-            <trans-unit id="dialog.mode.rendered">
-                <source>Rendered</source>
+            <trans-unit id="dialog.mode.preview">
+                <source>Preview</source>
             </trans-unit>
             <trans-unit id="dialog.mode.source">
-                <source>Source</source>
+                <source>Merge view</source>
+            </trans-unit>
+            <trans-unit id="dialog.notDecided">
+                <source>Not decided yet</source>
             </trans-unit>
             <trans-unit id="dialog.undecided">
                 <source>Undecided conflicts:</source>
             </trans-unit>
             <trans-unit id="dialog.decideInSource">
-                <source>Decide in the source view</source>
+                <source>Decide in the merge view</source>
             </trans-unit>
             <trans-unit id="dialog.mergeHint">
                 <source>Changes of one side are merged into the result. Decide each conflict to use the merge result.</source>
@@ -88,6 +85,9 @@
             </trans-unit>
             <trans-unit id="dialog.chunk.edit">
                 <source>Edit</source>
+            </trans-unit>
+            <trans-unit id="dialog.chunk.empty">
+                <source>(nothing)</source>
             </trans-unit>
             <trans-unit id="dialog.inlineHint">
                 <source>Related records are resolved on their own. Keep the workspace value or edit the record.</source>

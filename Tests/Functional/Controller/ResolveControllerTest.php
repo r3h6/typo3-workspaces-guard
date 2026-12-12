@@ -17,6 +17,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -33,7 +34,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         $admin = $this->enterBackend(1, 1);
         $this->process($admin, ['tt_content' => [10 => ['header' => 'WS header', 'subheader' => 'WS sub', 'header_layout' => '1', 'bodytext' => 'Live text 2']]]);
         $admin->setWorkspace(0);
-        $this->process($admin, ['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub', 'header_layout' => '2', 'bodytext' => 'New text']]]);
+        $this->process($admin, ['tt_content' => [10 => ['header' => 'Live header', 'subheader' => 'Live sub', 'header_layout' => '2', 'bodytext' => 'New text', 'categories' => '2,1']]]);
         $admin->setWorkspace(1);
         $version = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', 10, 'uid')['uid'];
 
@@ -41,28 +42,57 @@ final class ResolveControllerTest extends FunctionalTestCase
         foreach (['Intro', 'Live header', 'WS header', 'name="decisions[header]"', 'name="decisions[subheader]"'] as $expected) {
             self::assertStringContainsString($expected, $body, 'dialog for tt_content:' . $version . ' shows ' . $expected);
         }
-        foreach (['data-workspacesguard-merge="header"', 'name="chunks[header][0]"', 'id="decision-header-manual" data-merge-result-choice disabled', 'name="manual[header]" value="" data-merge-output'] as $expected) {
-            self::assertStringContainsString($expected, $body, 'text field header is shown in the merge view: ' . $expected);
+        foreach (['name="chunks[header][0]"', 'id="decision-header-manual" data-merge-result-choice disabled', 'name="manual[header]" value="" data-merge-output'] as $expected) {
+            self::assertStringContainsString($expected, $body, 'text field header is merged with a conflict chunk to decide: ' . $expected);
         }
         foreach (['id="decision-bodytext-manual" data-merge-result-choice>', 'name="manual[bodytext]" value="New text 2" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $body, 'text field bodytext without conflict chunks has its merge result without JavaScript: ' . $expected);
         }
-        self::assertStringNotContainsString('data-workspacesguard-merge="header_layout"', $body, 'select field header_layout is not shown in the merge view');
-        $sections = $this->mergeSections($body);
-        self::assertStringNotContainsString('data-merge-mode', $sections['header'], 'input field header has no rendered mode switch');
-        self::assertStringContainsString('data-merge-mode="source"', $sections['bodytext'], 'rich-text field bodytext of CType textpic has the rendered mode switch');
-        self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout is shown with its values and edit manually');
+        $sections = $this->fieldSections($body);
+        foreach (['header', 'bodytext', 'categories', 'header_layout', 'subheader'] as $field) {
+            foreach (['workspace', 'result', 'live'] as $column) {
+                self::assertStringContainsString('data-preview="' . $column . '"', $sections[$field] ?? '', $field . ' is shown in the field frame with the ' . $column . ' column');
+            }
+        }
+        foreach (['bodytext' => true, 'categories' => true, 'header' => false, 'header_layout' => false] as $field => $hasSwitch) {
+            self::assertSame($hasSwitch, str_contains($sections[$field], 'data-merge-mode="source"'), $field . ($hasSwitch ? ' has' : ' has no') . ' switch to the merge view');
+            self::assertSame($hasSwitch, str_contains($sections[$field], 'data-merge-source'), $field . ($hasSwitch ? ' has' : ' has no') . ' source merge grid');
+        }
+        self::assertStringContainsString('class="workspacesguard-inline-choice" data-chunk="', $sections['header'], 'input field header decides its conflict chunk in the result line');
+        self::assertSame(
+            '<mark class="workspacesguard-live">Category two</mark>, Category one',
+            $this->column($sections['categories'], 'live'),
+            'categories live column shows the category titles, the live addition marked, no uids'
+        );
+        self::assertSame('Category one', $this->column($sections['categories'], 'workspace'), 'categories workspace column shows the category title');
+        self::assertStringContainsString('Original:', $sections['categories'], 'categories untouched in the workspace show their original');
+        foreach (['id="decision-categories-manual" data-merge-result-choice>', 'name="manual[categories]" value="2,1" data-merge-output'] as $expected) {
+            self::assertStringContainsString($expected, $sections['categories'], 'category added on live only is pre-filled without conflict: ' . $expected);
+        }
+        self::assertSame('<mark class="workspacesguard-ws">Layout 1</mark>', $this->column($sections['header_layout'], 'workspace'), 'select field header_layout shows its item label');
+        self::assertStringContainsString('data-not-decided', $this->column($sections['header_layout'], 'result'), 'select field header_layout without decision is not decided');
+        self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout can be edited manually');
         preg_match_all('/name="liveFingerprint\[(\w+)\]" value="(\w+)"/', $body, $matches);
         $liveFingerprints = array_combine($matches[1], $matches[2]);
         ksort($liveFingerprints);
-        self::assertSame(['bodytext', 'header', 'header_layout', 'subheader'], array_keys($liveFingerprints), 'dialog posts the live value it shows of every field');
+        self::assertSame(['bodytext', 'categories', 'header', 'header_layout', 'subheader'], array_keys($liveFingerprints), 'dialog posts the live value it shows of every field');
+
+        // Plain text field: multi-line text with the switch to its merge view
+        $richTextConfig = $GLOBALS['TCA']['tt_content']['types']['textpic']['columnsOverrides']['bodytext']['config']['enableRichtext'] ?? null;
+        $GLOBALS['TCA']['tt_content']['types']['textpic']['columnsOverrides']['bodytext']['config']['enableRichtext'] = false;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $bodytext = $this->fieldSections((string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody())['bodytext'];
+        self::assertStringContainsString('data-merge-mode="source"', $bodytext, 'plain text field bodytext has the switch to the merge view');
+        self::assertStringNotContainsString('<iframe', $bodytext, 'plain text field bodytext is shown as text, not rendered');
+        $GLOBALS['TCA']['tt_content']['types']['textpic']['columnsOverrides']['bodytext']['config']['enableRichtext'] = $richTextConfig;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
 
         $this->process($admin, ['tt_content' => [11 => ['bodytext' => '<p>Other <strong>words</strong></p>']]]);
         $admin->setWorkspace(0);
         $this->process($admin, ['tt_content' => [11 => ['bodytext' => '<p>Other text <img src="x" onerror="alert(1)"><script>alert(2)</script></p>']]]);
         $admin->setWorkspace(1);
         $richTextVersion = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', 11, 'uid')['uid'];
-        $section = $this->mergeSections((string)$this->dispatch(['table' => 'tt_content', 'uid' => $richTextVersion])->getBody())['bodytext'];
+        $section = $this->fieldSections((string)$this->dispatch(['table' => 'tt_content', 'uid' => $richTextVersion])->getBody())['bodytext'];
         self::assertSame(3, substr_count($section, '<iframe class="workspacesguard-preview" sandbox=""'), 'rich-text field bodytext of CType text renders three frames with an empty sandbox');
         preg_match_all('/srcdoc="([^"]*)"/', $section, $matches);
         $frames = array_map(static fn(string $srcdoc): string => html_entity_decode($srcdoc), $matches[1]);
@@ -70,7 +100,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         foreach (['onerror', '<script'] as $unsafe) {
             self::assertStringNotContainsString($unsafe, implode('', $frames), 'sanitized frames of bodytext contain no ' . $unsafe);
         }
-        foreach (['<p>', '<strong>', '<mark>', 'merge-preview.css'] as $kept) {
+        foreach (['<p>', '<strong>', '<mark class="workspacesguard-ws">', 'merge-preview.css'] as $kept) {
             self::assertStringContainsString($kept, $frames[0], 'workspace frame of bodytext keeps ' . $kept);
         }
         self::assertStringContainsString('workspacesguard-placeholder', $frames[1], 'result frame of bodytext shows the undecided conflict as a placeholder');
@@ -83,16 +113,16 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('name="decisions[subheader]"', $body, 'single field dialog hides subheader');
 
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
-            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual'],
-            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2'],
+            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual', 'categories' => 'manual'],
+            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
             'liveFingerprint' => ['header' => str_repeat('0', 64)] + $liveFingerprints,
         ]);
         self::assertNotSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'decisions on an outdated live value resolve nothing');
 
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
-            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual'],
+            'decisions' => ['header' => 'manual', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'manual', 'categories' => 'manual'],
             'liveFingerprint' => $liveFingerprints,
-            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2'],
+            'manual' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
             'chunks' => ['header' => ['both']],
         ]);
         self::assertSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decisions resolve the conflicts');
@@ -125,15 +155,24 @@ final class ResolveControllerTest extends FunctionalTestCase
     }
 
     /**
-     * @return array<string, string> the HTML of each field's merge view
+     * @return array<string, string> the HTML of each field's section
      */
-    private function mergeSections(string $body): array
+    private function fieldSections(string $body): array
     {
         $sections = [];
-        foreach (array_slice(explode('data-workspacesguard-merge="', $body), 1) as $section) {
+        foreach (array_slice(explode('data-workspacesguard-field="', $body), 1) as $section) {
             $sections[strstr($section, '"', true)] = $section;
         }
         return $sections;
+    }
+
+    /**
+     * The HTML of a preview column of a field section.
+     */
+    private function column(string $section, string $column): string
+    {
+        preg_match('#data-preview="' . $column . '">(.*?)</div>#s', $section, $matches);
+        return trim($matches[1] ?? '');
     }
 
     private function enterBackend(int $userUid, int $workspace): BackendUserAuthentication

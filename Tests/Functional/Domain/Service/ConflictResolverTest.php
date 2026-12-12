@@ -7,11 +7,14 @@ namespace R3H6\WorkspacesGuard\Tests\Functional\Domain\Service;
 use PHPUnit\Framework\Attributes\Test;
 use R3H6\WorkspacesGuard\Domain\Model\AccessProblem;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
+use R3H6\WorkspacesGuard\Domain\Model\FieldKind;
 use R3H6\WorkspacesGuard\Domain\Model\MergeChunk;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
+use R3H6\WorkspacesGuard\Domain\Repository\RecordValues;
 use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
+use R3H6\WorkspacesGuard\Domain\Service\ComparableFieldsFactory;
 use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
 use R3H6\WorkspacesGuard\Domain\Service\LiveChangedException;
 use R3H6\WorkspacesGuard\Domain\Service\VersionStateService;
@@ -53,13 +56,14 @@ final class ConflictResolverTest extends FunctionalTestCase
         $connection->update('tt_content', ['subheader' => "WS Gr\xfc\xdfe"], ['uid' => $version]);
         $connection->update('tt_content', ['subheader' => "Live Gr\xfc\xdfe"], ['uid' => 10]);
         $merges = [];
-        $richText = [];
+        $kinds = [];
         foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
             $merges[$field->field] = $field->merge;
-            $richText[$field->field] = $field->richText;
+            $kinds[$field->field] = $field->kind;
         }
-        self::assertFalse($richText['header'], 'input field header of CType textpic is no rich text');
-        self::assertTrue($richText['bodytext'], 'bodytext of CType textpic is rich text through columnsOverrides');
+        self::assertSame(FieldKind::SingleLineText, $kinds['header'], 'input field header of CType textpic is single-line text');
+        self::assertSame(FieldKind::RichText, $kinds['bodytext'], 'bodytext of CType textpic is rich text through columnsOverrides');
+        self::assertSame(FieldKind::Value, $kinds['header_link'], 'link field header_link is a value');
         self::assertSame('WS text 2', implode('', array_map(static fn(MergeChunk $chunk): ?string => $chunk->result, $merges['bodytext']?->chunks ?? [])), 'text field bodytext: merge takes the workspace and the live change');
         self::assertTrue($merges['header']?->hasConflicts(), 'input field header: merge has a conflict chunk');
         self::assertNull($merges['header_link'], 'link field header_link: no merge');
@@ -111,21 +115,49 @@ final class ConflictResolverTest extends FunctionalTestCase
         $this->inLive(['tt_content' => [10 => ['subheader' => 'Live sub 2']]]);
         self::assertSame(['subheader'], $this->state($version)->conflicts, 'keep workspace: conflict again after live changes the field again');
 
+        // Relation field the workspace did not change: live changes are merged on the workspace value as original
+        $this->inLive(['tt_content' => [10 => ['categories' => '2,1']]]);
+        $relationFields = [];
+        foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
+            $relationFields[$field->field] = $field;
+        }
+        self::assertSame(FieldKind::List, $relationFields['categories']->kind, 'category field categories is a list');
+        self::assertTrue($relationFields['categories']->originalKnown, 'categories untouched in the workspace: original known');
+        self::assertSame('1', $relationFields['categories']->original, 'categories untouched in the workspace: workspace value is the original');
+        self::assertFalse($relationFields['categories']->merge->hasConflicts(), 'category added on live only: no conflict');
+        self::assertSame('2,1', $relationFields['categories']->merge->text, 'category added on live only: merge result is the live list');
+        $resolver->resolve('tt_content', $version, [new FieldDecision('categories', Resolution::Manual, $relationFields['categories']->merge->text)], $this->user);
+        $comparableFields = $this->get(ComparableFieldsFactory::class)->forTable('tt_content');
+        self::assertSame('2,1', $this->get(RecordValues::class)->of('tt_content', $version, $comparableFields)['categories'], 'use merge result: version has the merged categories');
+        self::assertNotContains('categories', $this->state($version)->conflicts, 'use merge result: categories not in conflict');
+
         // Unverifiable version: deciding all differing fields
         $this->process(['tt_content' => [11 => ['header' => 'WS second', 'bodytext' => 'WS other text']]]);
         $unverifiable = $this->versionUid(1, 11);
+        $this->inLive(['tt_content' => [11 => ['categories' => '2']]]);
         $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')->delete('sys_history', ['recuid' => $unverifiable, 'tablename' => 'tt_content']);
         $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->update('tt_content', [VersionStateRepository::COLUMN => null], ['uid' => $unverifiable]);
         $this->get(VersionStateService::class)->recompute('tt_content', $unverifiable);
         self::assertTrue($this->state($unverifiable)->unverifiable, 'tt_content:11 version without history is unverifiable');
+        // A file reference new in the workspace
+        $references = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_reference');
+        $references->insert('sys_file_reference', [
+            'pid' => 1, 'uid_local' => 1, 'uid_foreign' => 11, 'tablenames' => 'tt_content', 'fieldname' => 'image', 't3ver_wsid' => 1, 't3ver_state' => 1,
+        ]);
+        $newReference = (int)$references->lastInsertId();
         $fieldsToResolve = $resolver->fieldsToResolve('tt_content', $unverifiable);
         sort($fieldsToResolve);
-        self::assertSame(['bodytext', 'header'], $fieldsToResolve, 'unverifiable: every field that differs from live is listed');
-        $richText = [];
+        self::assertSame(['bodytext', 'categories', 'header', 'image'], $fieldsToResolve, 'unverifiable: every field that differs from live is listed');
+        $unverifiableFields = [];
         foreach ($resolver->resolvableFields('tt_content', $unverifiable) as $field) {
-            $richText[$field->field] = $field->richText;
+            $unverifiableFields[$field->field] = $field;
         }
-        self::assertSame(['header' => false, 'bodytext' => true], $richText, 'CType text: bodytext is rich text through columnsOverrides, header is not');
+        self::assertSame(FieldKind::RichText, $unverifiableFields['bodytext']->kind, 'CType text: bodytext is rich text through columnsOverrides');
+        self::assertSame(FieldKind::SingleLineText, $unverifiableFields['header']->kind, 'CType text: header is single-line text');
+        self::assertFalse($unverifiableFields['categories']->originalKnown, 'unverifiable: categories original unknown');
+        self::assertTrue($unverifiableFields['categories']->merge->hasConflicts(), 'unverifiable: category only in live is a conflict');
+        self::assertSame(FieldKind::Child, $unverifiableFields['image']->kind, 'file field image holds child records');
+        $references->delete('sys_file_reference', ['uid' => $newReference]);
         try {
             $resolver->resolve('tt_content', $unverifiable, [new FieldDecision('header', Resolution::KeepWorkspace)], $this->user);
             self::fail('unverifiable: deciding only some differing fields is rejected');
@@ -134,6 +166,7 @@ final class ConflictResolverTest extends FunctionalTestCase
         $resolver->resolve('tt_content', $unverifiable, [
             new FieldDecision('header', Resolution::KeepWorkspace),
             new FieldDecision('bodytext', Resolution::TakeLive),
+            new FieldDecision('categories', Resolution::TakeLive),
         ], $this->user);
         $state = $this->state($unverifiable);
         self::assertFalse($state->unverifiable, 'deciding all differing fields: not unverifiable');
@@ -173,11 +206,11 @@ final class ConflictResolverTest extends FunctionalTestCase
         $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
         foreach (['empty' => '', 'unregistered' => 'unregistered'] as $case => $cType) {
             $connection->update('tt_content', ['CType' => $cType], ['uid' => $version]);
-            $richText = [];
+            $kinds = [];
             foreach ($resolver->resolvableFields('tt_content', $version) as $field) {
-                $richText[$field->field] = $field->richText;
+                $kinds[$field->field] = $field->kind;
             }
-            self::assertTrue($richText['bodytext'] ?? null, $case . ' CType: bodytext is rich text through columnsOverrides of default type 1');
+            self::assertSame(FieldKind::RichText, $kinds['bodytext'] ?? null, $case . ' CType: bodytext is rich text through columnsOverrides of default type 1');
         }
     }
 

@@ -6,6 +6,7 @@ namespace R3H6\WorkspacesGuard\Domain\Service;
 
 use R3H6\WorkspacesGuard\Domain\Model\AccessProblem;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
+use R3H6\WorkspacesGuard\Domain\Model\FieldKind;
 use R3H6\WorkspacesGuard\Domain\Model\MergeResult;
 use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
@@ -29,12 +30,15 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final readonly class ConflictResolver
 {
+    private const MULTIPLE_SELECT_RENDER_TYPES = ['selectMultipleSideBySide', 'selectCheckBox', 'selectTree'];
+
     public function __construct(
         private VersionStateService $versionStateService,
         private ComparableFieldsFactory $comparableFieldsFactory,
         private RecordValues $recordValues,
         private TcaSchemaFactory $tcaSchemaFactory,
         private TextMerge $textMerge,
+        private ListMerge $listMerge,
     ) {}
 
     /**
@@ -67,9 +71,15 @@ final readonly class ConflictResolver
         $changed = $this->versionStateService->recompute($table, $versionUid)?->changed;
         $schema = $this->recordTypeSchema($table, $versionUid);
         return array_map(
-            function (string $field) use ($table, $changed, $liveValues, $versionValues, $schema): ResolvableField {
+            function (string $field) use ($table, $changed, $fields, $liveValues, $versionValues, $schema): ResolvableField {
                 $originalKnown = $changed !== null && array_key_exists($field, $changed);
                 $original = $changed[$field] ?? null;
+                if ($changed !== null && !$originalKnown && $fields->isRelation($field)) {
+                    // The workspace did not change the relation field, so its value is the original
+                    $originalKnown = true;
+                    $original = $versionValues[$field];
+                }
+                $kind = $this->fieldKind($table, $schema, $field);
                 return new ResolvableField(
                     $field,
                     $originalKnown,
@@ -77,8 +87,8 @@ final readonly class ConflictResolver
                     $liveValues[$field],
                     $versionValues[$field],
                     $this->isInlineField($table, $field),
-                    $this->merge($table, $field, $originalKnown ? (string)$original : null, $versionValues[$field], $liveValues[$field]),
-                    $this->isRichText($schema, $field),
+                    $this->merge($kind, $originalKnown ? (string)$original : null, $versionValues[$field], $liveValues[$field]),
+                    $kind,
                 );
             },
             $fieldNames
@@ -98,21 +108,36 @@ final readonly class ConflictResolver
         return $schema->hasSubSchema($type) ? $schema->getSubSchema($type) : $schema;
     }
 
-    private function isRichText(TcaSchema $schema, string $field): bool
+    /**
+     * The kind of a field as the record type configures it.
+     */
+    private function fieldKind(string $table, TcaSchema $schema, string $field): FieldKind
     {
-        $fieldType = $schema->hasField($field) ? $schema->getField($field) : null;
-        return $fieldType instanceof TextFieldType && $fieldType->isRichText();
+        $fieldType = $schema->hasField($field) ? $schema->getField($field) : $this->tcaSchemaFactory->get($table)->getField($field);
+        $config = $fieldType->getConfiguration();
+        $isMultipleSelect = $fieldType->isType(TableColumnType::SELECT)
+            && ((int)($config['maxitems'] ?? 1) > 1 || in_array($config['renderType'] ?? '', self::MULTIPLE_SELECT_RENDER_TYPES, true));
+        return match (true) {
+            $fieldType instanceof TextFieldType && $fieldType->isRichText() => FieldKind::RichText,
+            $fieldType->isType(TableColumnType::TEXT) => FieldKind::MultiLineText,
+            $fieldType->isType(TableColumnType::INPUT) => FieldKind::SingleLineText,
+            $fieldType->isType(TableColumnType::INLINE, TableColumnType::FILE) => FieldKind::Child,
+            $fieldType->isType(TableColumnType::CATEGORY, TableColumnType::GROUP), $isMultipleSelect => FieldKind::List,
+            default => FieldKind::Value,
+        };
     }
 
     /**
-     * Text fields are merged; a NULL original value counts as empty text,
-     * an unknown one makes the merge two-way. Text that is not valid UTF-8
-     * is not merged, as the merge view cannot encode it.
+     * Text and list fields are merged; a NULL original value counts as
+     * empty, an unknown one makes the merge two-way. Text that is not valid
+     * UTF-8 is not merged, as the merge view cannot encode it.
      */
-    private function merge(string $table, string $field, ?string $original, ?string $workspace, ?string $live): ?MergeResult
+    private function merge(FieldKind $kind, ?string $original, ?string $workspace, ?string $live): ?MergeResult
     {
-        $isTextField = $this->tcaSchemaFactory->get($table)->getField($field)->isType(TableColumnType::INPUT, TableColumnType::TEXT);
-        if (!$isTextField || $workspace === null || $live === null) {
+        if ($kind === FieldKind::List) {
+            return $this->listMerge->merge($original, (string)$workspace, (string)$live);
+        }
+        if (!$kind->isText() || $workspace === null || $live === null) {
             return null;
         }
         if (!mb_check_encoding([$original ?? '', $workspace, $live], 'UTF-8')) {

@@ -47,3 +47,73 @@
   border: 1px solid var(--typo3-component-border-color, #ccc);
   background-color: #fff;
 }
+
+.workspacesguard-preview-cell {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--typo3-component-border-color, #ccc);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.workspacesguard-inline-merge {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: baseline;
+}
+
+.workspacesguard-inline-merge > .workspacesguard-merge-head {
+  font-weight: bold;
+}
+
+.workspacesguard-inline-choice {
+  margin-top: 0.5rem;
+}
+
+.workspacesguard-inline-choice > .workspacesguard-placeholder {
+  margin-right: 0.5rem;
+}
+
+.workspacesguard-original {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.workspacesguard-not-decided {
+  color: var(--typo3-text-color-variant, #737373);
+}
+
+/* What each side changed: workspace, live, or both the same way */
+mark.workspacesguard-ws,
+mark.workspacesguard-live,
+mark.workspacesguard-both {
+  padding: 0;
+  color: inherit;
+}
+
+mark.workspacesguard-ws {
+  background-color: color-mix(in srgb, var(--typo3-state-info-bg, #3fb5c0) 80%, transparent);
+}
+
+mark.workspacesguard-live {
+  background-color: light-dark(color-mix(in srgb, var(--typo3-state-success-bg, #107c3e) 35%, transparent), color-mix(in srgb, var(--typo3-state-success-bg, #107c3e) 90%, transparent));
+}
+
+mark.workspacesguard-both {
+  background-color: light-dark(color-mix(in srgb, var(--typo3-state-notice-bg, #737373) 35%, transparent), color-mix(in srgb, var(--typo3-state-notice-bg, #737373) 90%, transparent));
+}
+
+del:has(> mark) {
+  text-decoration-thickness: 2px;
+}
+
+.workspacesguard-placeholder {
+  display: inline-block;
+  min-width: 2em;
+  padding: 0 0.25em;
+  border: 1px dashed currentColor;
+  background-color: color-mix(in srgb, var(--typo3-state-warning-bg, #ffbf00) 35%, transparent);
+  text-align: center;
+}

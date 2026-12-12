@@ -23,14 +23,26 @@ th {
   padding: 0.25rem;
 }
 
+/* Light tints of the backend's info, success and notice state colours */
 mark {
-  background-color: #cfe2ff;
   color: inherit;
+}
+
+mark.workspacesguard-ws {
+  background-color: #c5e9ec;
+}
+
+mark.workspacesguard-live {
+  background-color: #b7d8c5;
+}
+
+mark.workspacesguard-both {
+  background-color: #d5d5d5;
 }
 
 .workspacesguard-placeholder {
   display: inline-block;
-  min-width: 2em;
+  min-width: 1.5em;
   padding: 0 0.25em;
   border: 1px dashed #997404;
   background-color: #fff3cd;

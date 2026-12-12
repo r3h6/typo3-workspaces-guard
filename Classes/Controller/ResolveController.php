@@ -7,11 +7,12 @@ namespace R3H6\WorkspacesGuard\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
+use R3H6\WorkspacesGuard\Domain\Model\FieldKind;
 use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
 use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
-use R3H6\WorkspacesGuard\Domain\Service\RenderedMerge;
+use R3H6\WorkspacesGuard\Domain\Service\FieldPreview;
 use R3H6\WorkspacesGuard\Domain\Service\VersionReadAccess;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -38,7 +39,7 @@ final readonly class ResolveController
         private ModuleTemplateFactory $moduleTemplateFactory,
         private TcaSchemaFactory $tcaSchemaFactory,
         private UriBuilder $uriBuilder,
-        private RenderedMerge $renderedMerge,
+        private FieldPreview $fieldPreview,
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -67,8 +68,7 @@ final readonly class ResolveController
             'versionUid' => $versionUid,
             'recordTitle' => BackendUtility::getRecordTitle($table, $version),
             'fields' => $fields,
-            'mergeFields' => $this->rows($table, array_filter($fields, static fn(ResolvableField $field): bool => $field->merge !== null)),
-            'valueFields' => $this->rows($table, array_filter($fields, static fn(ResolvableField $field): bool => $field->merge === null)),
+            'rows' => $this->rows($table, $fields),
             'accessProblem' => $accessProblem?->value,
             'workspaceTitle' => (string)(BackendUtility::getRecord('sys_workspace', (int)($version['t3ver_wsid'] ?? 0), 'title')['title'] ?? ''),
             'editUrl' => (string)$this->uriBuilder->buildUriFromRoute('record_edit', ['edit' => [$table => [(int)($version['t3ver_oid'] ?? 0) => 'edit']]]),
@@ -128,19 +128,24 @@ final readonly class ResolveController
     }
 
     /**
-     * A merged rich-text field comes with its rendered preview.
+     * Every field comes with its preview; a merged field of a kind with a
+     * merge view gets the switch to it, a merged single-line text field is
+     * decided in its result line.
      *
-     * @param array<ResolvableField> $fields
-     * @return list<array{name: string, label: string, field: ResolvableField, preview: ?array<string, mixed>}>
+     * @param list<ResolvableField> $fields
+     * @return list<array{name: string, label: string, kind: string, field: ResolvableField, preview: array<string, mixed>, mergeView: bool, inlineMerge: bool}>
      */
     private function rows(string $table, array $fields): array
     {
-        return array_values(array_map(fn(ResolvableField $field): array => [
+        return array_map(fn(ResolvableField $field): array => [
             'name' => $field->field,
             'label' => $this->fieldLabel($table, $field->field),
+            'kind' => $field->kind->value,
             'field' => $field,
-            'preview' => $field->richText && $field->merge !== null ? $this->renderedMerge->preview($field->merge) : null,
-        ], $fields));
+            'preview' => $this->fieldPreview->preview($table, $field),
+            'mergeView' => $field->merge !== null && $field->kind->hasMergeView(),
+            'inlineMerge' => $field->merge !== null && $field->kind === FieldKind::SingleLineText,
+        ], $fields);
     }
 
     private function fieldLabel(string $table, string $field): string

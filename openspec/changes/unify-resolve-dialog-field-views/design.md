@@ -146,6 +146,31 @@ original line, the three preview columns, the merge view (source grid,
 inline lines or list grid), then the existing `Decision` section. The
 read-only dialog renders the same section without decision controls.
 
+### Decisions made while implementing
+- `FieldKind::List` covers `category`, `group` and `select` with
+  `maxitems > 1` or the render types `selectMultipleSideBySide`,
+  `selectCheckBox` and `selectTree`.
+- Labels: fields with `MM`, `inline`, `file` and `category` show the titles
+  of the related records from the uid list (`getRecordTitle()`); all other
+  fields use `getProcessedValue()`, per item for `List` fields.
+- `Child` fields have no merge; `FieldPreview` runs `ListMerge` on them only
+  to mark added and removed children in the workspace and live columns.
+  Their result column says "not decided" until a decision.
+- Conflict placeholders are numbered for every kind; the inline merge of
+  single-line text repeats the number in front of each choice row.
+- The original of rich text is shown as its text content
+  (`strip_tags`), as the HTML source is hard to read.
+- The sandboxed rich-text frames cannot read the backend's CSS variables,
+  so `merge-preview.css` uses fixed light tints of the info, success and
+  notice colours (the frame stays white in both themes, as before). In the
+  dialog the marks mix the state colours with `color-mix()`, lighter in the
+  light theme than in the dark one (`light-dark()`), as the full state
+  colours hide the text.
+- `dialog.field` and `dialog.decision` were only used by the value table and
+  are removed; `dialog.mode.rendered` is renamed to `dialog.mode.preview`.
+- The browser check ran on the worktree served with PHP's built-in server
+  against the DDEV database, as the DDEV site serves the main checkout.
+
 ## Risks / Trade-offs
 
 - [Many label lookups for long lists] → One `getRecord()` per uid is fine
@@ -159,5 +184,5 @@ read-only dialog renders the same section without decision controls.
 
 ## Open Questions
 
-- Exact contrast of the three state colours in the light and dark backend
-  themes; adjust the variables in CSS after a look in the browser.
+None; the contrast of the state colours was adjusted after a look in the
+browser (see "Decisions made while implementing").
