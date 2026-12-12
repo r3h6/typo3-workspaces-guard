@@ -97,6 +97,11 @@ one, and otherwise that no decision is made.
 - **WHEN** the user looks at the result column of Z
 - **THEN** it shows that Z is not decided yet
 
+#### Scenario: Manual rich text without merge is sanitized
+- **GIVEN** the rich-text field B has no merge result and its manual value is `<img src=x onerror=alert(1)>`
+- **WHEN** the user chooses "edit manually" for B
+- **THEN** the result column of B shows the image without the `onerror` attribute
+
 ### Requirement: Inline merge view for single-line text
 A single-line text field SHALL be shown in one view without switch: the
 workspace value, the result and the live value each on one line, with the

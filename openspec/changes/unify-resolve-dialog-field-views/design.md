@@ -127,7 +127,8 @@ Each field section carries the HTML of its workspace and live columns and,
 for merges, the chunk fragments. `merge-view.js` fills the result column on
 every change: "keep workspace" and "take live" copy that column's HTML,
 "use merge result" or no decision show the merge result with placeholders,
-"edit manually" shows the escaped manual value, and a field without merge
+"edit manually" shows the escaped manual value (rich text sanitized by
+the browser-side sanitizer, frame or not), and a field without merge
 and decision shows a "not decided" placeholder. Rich text keeps its frame
 and the existing `srcdoc` update.
 

@@ -154,7 +154,7 @@ class FieldView {
     } else if (this.chunks) {
       html = this.mergeHtml(texts);
     } else if (decision === 'manual' && this.manual) {
-      html = this.richText ? this.manual.value : escapeHtml(this.manual.value);
+      html = this.richText ? sanitize(this.manual.value) : escapeHtml(this.manual.value);
     } else {
       html = null;
     }
