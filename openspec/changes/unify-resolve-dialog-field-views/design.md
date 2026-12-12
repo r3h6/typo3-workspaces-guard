@@ -50,7 +50,7 @@ record-type sub-schema it already resolves for rich text:
 | `RichText` | `text` with `enableRichtext` | sandboxed frames (as today) | source chunk grid |
 | `MultiLineText` | `text` | escaped text, `pre-wrap` | source chunk grid |
 | `SingleLineText` | `input` | inline merge (no switch) | — |
-| `List` | `category`, `select` with `maxitems > 1` or a multiple render type, `group` | labels per item | uids + manual edit |
+| `List` | `category`, `select` with `maxitems > 1` or a multiple render type, `group`; not when it holds one item (`maxitems` 1, `oneToOne`, `manyToOne`) | labels per item | uids + manual edit |
 | `Child` | `inline`, `file` | titles of child records | — (keep workspace + edit link) |
 | `Value` | everything else | label of the value | — (whole-value decision + manual) |
 
@@ -150,6 +150,9 @@ read-only dialog renders the same section without decision controls.
 - `FieldKind::List` covers `category`, `group` and `select` with
   `maxitems > 1` or the render types `selectMultipleSideBySide`,
   `selectCheckBox` and `selectTree`.
+  A relation that holds one item (`maxitems` 1 or relationship
+  `oneToOne`/`manyToOne`, such as `pages.shortcut`) is a `Value`: a set
+  merge would turn a change on both sides into a two-item result.
 - Labels: fields with `MM`, `inline`, `file` and `category` show the titles
   of the related records from the uid list (`getRecordTitle()`); all other
   fields use `getProcessedValue()`, per item for `List` fields.

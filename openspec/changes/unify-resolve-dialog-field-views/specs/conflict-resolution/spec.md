@@ -119,6 +119,13 @@ group) SHALL be merged item by item: an item one side added or removed SHALL
 be taken over and items neither side changed SHALL be kept. The result SHALL
 keep the order of live and append the items the workspace added. Without a
 known original, each item in only one side SHALL be a conflict.
+A relation that holds a single item (maxitems 1, a oneToOne or manyToOne
+relationship) SHALL be decided as a whole value, not merged item by item.
+
+#### Scenario: Single-value relation changed on both sides
+- **GIVEN** the original shortcut of page A is "News", workspace is "Blog" and live is "Events"
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** the shortcut is offered as a whole value to choose and no merged list "Events, Blog" is pre-filled
 
 #### Scenario: Live added a category
 - **GIVEN** the original categories are "Fruit", workspace is "Fruit" and live is "Vegetables, Fruit"

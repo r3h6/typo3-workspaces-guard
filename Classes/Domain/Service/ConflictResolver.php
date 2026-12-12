@@ -16,6 +16,7 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\TextFieldType;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -109,20 +110,24 @@ final readonly class ConflictResolver
     }
 
     /**
-     * The kind of a field as the record type configures it.
+     * The kind of a field as the record type configures it. A relation
+     * that holds one item (maxitems 1, oneToOne or manyToOne) is a value.
      */
     private function fieldKind(string $table, TcaSchema $schema, string $field): FieldKind
     {
         $fieldType = $schema->hasField($field) ? $schema->getField($field) : $this->tcaSchemaFactory->get($table)->getField($field);
         $config = $fieldType->getConfiguration();
+        $holdsOneItem = (int)($config['maxitems'] ?? 0) === 1
+            || ($fieldType instanceof RelationalFieldTypeInterface && $fieldType->getRelationshipType()->hasOne());
         $isMultipleSelect = $fieldType->isType(TableColumnType::SELECT)
             && ((int)($config['maxitems'] ?? 1) > 1 || in_array($config['renderType'] ?? '', self::MULTIPLE_SELECT_RENDER_TYPES, true));
+        $isList = !$holdsOneItem && ($fieldType->isType(TableColumnType::CATEGORY, TableColumnType::GROUP) || $isMultipleSelect);
         return match (true) {
             $fieldType instanceof TextFieldType && $fieldType->isRichText() => FieldKind::RichText,
             $fieldType->isType(TableColumnType::TEXT) => FieldKind::MultiLineText,
             $fieldType->isType(TableColumnType::INPUT) => FieldKind::SingleLineText,
             $fieldType->isType(TableColumnType::INLINE, TableColumnType::FILE) => FieldKind::Child,
-            $fieldType->isType(TableColumnType::CATEGORY, TableColumnType::GROUP), $isMultipleSelect => FieldKind::List,
+            $isList => FieldKind::List,
             default => FieldKind::Value,
         };
     }

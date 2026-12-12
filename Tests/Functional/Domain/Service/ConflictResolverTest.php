@@ -182,6 +182,17 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertNull(BackendUtility::getRecord('sys_file_reference', $reference, 'description', '', false)['description'], 'take live NULL: version has NULL, not the empty string');
         self::assertArrayNotHasKey('description', $this->get(VersionStateRepository::class)->find('sys_file_reference', $reference)->changed, 'take live NULL: field is no workspace change');
 
+        // Single-value relation: changed on both sides is a value to choose, not a list to merge
+        $this->process(['pages' => [2 => ['shortcut' => 1]]]);
+        $this->inLive(['pages' => [2 => ['shortcut' => 2]]]);
+        $pageVersion = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'pages', 2, 'uid')['uid'];
+        $pageFields = [];
+        foreach ($resolver->resolvableFields('pages', $pageVersion) as $field) {
+            $pageFields[$field->field] = $field;
+        }
+        self::assertSame(FieldKind::Value, $pageFields['shortcut']->kind, 'group field pages.shortcut with relationship manyToOne is a single value');
+        self::assertNull($pageFields['shortcut']->merge, 'single-value relation pages.shortcut is not merged item by item');
+
         // Access: only in the version's workspace with edit access to the record
         $editor = $this->setUpBackendUser(2);
         $editor->setWorkspace(1);
