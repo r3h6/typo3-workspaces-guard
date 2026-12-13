@@ -7,7 +7,7 @@ The workspaces module SHALL show a control in every workspace that opens
 the conflicts view and shows how many versions the view lists, also when
 that count is 0. A count above 0 SHALL be highlighted as a warning; a
 count of 0 SHALL be shown neutral. The control SHALL NOT appear when the
-user works in live.
+user works in live or has access to no workspace at all.
 
 #### Scenario: Workspace with conflicts
 - **GIVEN** the user works in W, where the conflicts view would list 3 versions
@@ -23,6 +23,11 @@ user works in live.
 
 #### Scenario: No control in live
 - **GIVEN** the user works in live
+- **WHEN** the user opens the workspaces module
+- **THEN** it shows no conflicts control
+
+#### Scenario: No control without workspace access
+- **GIVEN** the user may use neither live nor any workspace
 - **WHEN** the user opens the workspaces module
 - **THEN** it shows no conflicts control
 

@@ -71,6 +71,9 @@ final class WorkspacesModuleTest extends FunctionalTestCase
         $this->enterWorkspace(1, 0);
         $this->request('workspaces_admin', ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'workspaces_admin in live shows no conflicts button');
+        $this->enterWorkspace(1, 0)->workspace = -99;
+        $this->request('workspaces_admin', ['id' => 1]);
+        self::assertSame([], $this->conflictsButtons(), 'workspaces_admin without access to live or any workspace (-99) shows no conflicts button');
 
         $admin = $this->enterWorkspace(1, 2);
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

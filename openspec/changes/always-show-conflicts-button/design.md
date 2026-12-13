@@ -30,9 +30,10 @@ Core's top bar uses `badge badge-pill badge-warning` together with
 ### Live is detected explicitly, not through the count
 
 With the `count === 0` guard gone, the listener needs its own live check:
-it skips the button when the backend user's workspace is 0. Relying on
-`findFor()` returning `[]` would show a "0" in live, claiming a check that
-never ran.
+it skips the button when the backend user's workspace is 0 or below.
+Core sets the workspace to -99 when the user may use neither live nor any
+workspace. Relying on `findFor()` returning `[]` would show a "0" in both
+cases, claiming a check that never ran.
 
 ### Badge classes from the count
 

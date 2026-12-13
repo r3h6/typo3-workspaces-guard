@@ -19,7 +19,8 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 
 /**
  * Adds the conflicts button with the count of blocked versions, also 0, to
- * the docheader of the workspaces module in every workspace but live. The event carries no request, so the
+ * the docheader of the workspaces module in every workspace, not in live and
+ * not without any workspace access (-99). The event carries no request, so the
  * module is taken from the global request; without one there is no button.
  */
 #[AsEventListener]
@@ -38,7 +39,7 @@ final readonly class AddConflictsButton
             return;
         }
         $backendUser = $this->getBackendUser();
-        if ($backendUser->workspace === 0) {
+        if ($backendUser->workspace <= 0) {
             return;
         }
         $count = count($this->conflictingVersions->findFor($backendUser));
