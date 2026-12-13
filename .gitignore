@@ -20,6 +20,7 @@ var/
 .playwright-cli/
 .env
 .mcp.json
+/composer.lock
 /scheduler-log.txt
 /.worktrees/
 node_modules/

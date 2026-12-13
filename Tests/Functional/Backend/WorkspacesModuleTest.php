@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
 use R3H6\WorkspacesGuard\Backend\Button\BadgeLinkButton;
 use R3H6\WorkspacesGuard\Controller\OverviewController;
+use R3H6\WorkspacesGuard\EventListener\AddConflictsRoute;
 use TYPO3\CMS\Backend\Module\ModuleRegistry;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -25,8 +26,6 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class WorkspacesModuleTest extends FunctionalTestCase
 {
-    private const CONFLICTS_ROUTE = 'workspaces_admin.conflicts';
-
     protected array $coreExtensionsToLoad = ['workspaces'];
 
     protected array $testExtensionsToLoad = ['r3h6/workspaces-guard'];
@@ -43,28 +42,30 @@ final class WorkspacesModuleTest extends FunctionalTestCase
             $this->process($admin, ['tt_content' => [$uid => ['header' => 'Live ' . $workspace]]]);
         }
 
-        $route = $this->get(Router::class)->getRoute(self::CONFLICTS_ROUTE);
-        self::assertNotNull($route, 'router has the route ' . self::CONFLICTS_ROUTE);
-        self::assertSame('workspaces_admin', $route->getOption('module')?->getIdentifier(), 'route ' . self::CONFLICTS_ROUTE . ' belongs to the module workspaces_admin');
+        $module = AddConflictsRoute::module();
+        $conflictsRoute = AddConflictsRoute::route();
+        $route = $this->get(Router::class)->getRoute($conflictsRoute);
+        self::assertNotNull($route, 'router has the route ' . $conflictsRoute);
+        self::assertSame($module, $route->getOption('module')?->getIdentifier(), 'route ' . $conflictsRoute . ' belongs to the module ' . $module);
         self::assertFalse($this->get(ModuleRegistry::class)->hasModule('web_workspacesguard'), 'module registry has no own conflicts module');
 
         $this->enterWorkspace(1, 1);
-        $request = $this->request(self::CONFLICTS_ROUTE, ['id' => 1]);
+        $request = $this->request($conflictsRoute, ['id' => 1]);
         $body = (string)$this->get(OverviewController::class)->handleRequest($request)->getBody();
         self::assertStringContainsString('data-workspacesguard-resolve="WS 1"', $body, 'conflicts view in workspace 1 lists the version of workspace 1');
         self::assertStringNotContainsString('data-workspacesguard-resolve="WS 2"', $body, 'conflicts view in workspace 1 does not list the version of workspace 2');
-        $backUrl = (string)$this->get(UriBuilder::class)->buildUriFromRoute('workspaces_admin', ['id' => 1]);
-        self::assertStringContainsString('href="' . htmlspecialchars($backUrl) . '"', $body, 'conflicts view links back to workspaces_admin on page 1');
+        $backUrl = (string)$this->get(UriBuilder::class)->buildUriFromRoute($module, ['id' => 1]);
+        self::assertStringContainsString('href="' . htmlspecialchars($backUrl) . '"', $body, 'conflicts view links back to the workspaces module on page 1');
 
-        $this->request('workspaces_admin', ['id' => 1]);
-        self::assertTrue($this->loadsPublishSummary(), 'workspaces_admin in workspace 1 loads the publish summary');
+        $this->request($module, ['id' => 1]);
+        self::assertTrue($this->loadsPublishSummary(), 'workspaces module in workspace 1 loads the publish summary');
         $buttons = $this->conflictsButtons();
-        self::assertCount(1, $buttons, 'workspaces_admin in workspace 1 shows the conflicts button');
-        $conflictsUrl = (string)$this->get(UriBuilder::class)->buildUriFromRoute(self::CONFLICTS_ROUTE, ['id' => 1]);
+        self::assertCount(1, $buttons, 'workspaces module in workspace 1 shows the conflicts button');
+        $conflictsUrl = (string)$this->get(UriBuilder::class)->buildUriFromRoute($conflictsRoute, ['id' => 1]);
         self::assertStringStartsWith('<a href="' . htmlspecialchars($conflictsUrl) . '"', $buttons[0]->render(), 'conflicts button links to the conflicts view on page 1');
         self::assertStringContainsString('<span class="badge badge-pill badge-warning">1</span>', $buttons[0]->render(), 'conflicts button counts the one version of workspace 1 as a warning');
 
-        $this->request(self::CONFLICTS_ROUTE, ['id' => 1]);
+        $this->request($conflictsRoute, ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'conflicts view itself shows no conflicts button');
         self::assertFalse($this->loadsPublishSummary(), 'conflicts view does not load the publish summary');
         $this->request('web_layout', ['id' => 1]);
@@ -74,21 +75,21 @@ final class WorkspacesModuleTest extends FunctionalTestCase
         self::assertSame([], $this->conflictsButtons(), 'no conflicts button without a request');
 
         $this->enterWorkspace(1, 0);
-        $this->request('workspaces_admin', ['id' => 1]);
-        self::assertSame([], $this->conflictsButtons(), 'workspaces_admin in live shows no conflicts button');
-        self::assertFalse($this->loadsPublishSummary(), 'workspaces_admin in live does not load the publish summary');
+        $this->request($module, ['id' => 1]);
+        self::assertSame([], $this->conflictsButtons(), 'workspaces module in live shows no conflicts button');
+        self::assertFalse($this->loadsPublishSummary(), 'workspaces module in live does not load the publish summary');
         $this->enterWorkspace(1, 0)->workspace = -99;
-        $this->request('workspaces_admin', ['id' => 1]);
-        self::assertSame([], $this->conflictsButtons(), 'workspaces_admin without access to live or any workspace (-99) shows no conflicts button');
+        $this->request($module, ['id' => 1]);
+        self::assertSame([], $this->conflictsButtons(), 'workspaces module without access to live or any workspace (-99) shows no conflicts button');
 
         $admin = $this->enterWorkspace(1, 2);
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], ['tt_content' => [11 => ['delete' => 1]]], $admin);
         $dataHandler->process_cmdmap();
         self::assertSame([], $dataHandler->errorLog, 'DataHandler errors deleting tt_content:11 in workspace 2');
-        $this->request('workspaces_admin', ['id' => 1]);
+        $this->request($module, ['id' => 1]);
         $buttons = $this->conflictsButtons();
-        self::assertCount(1, $buttons, 'workspaces_admin in workspace 2 without conflicts shows the conflicts button');
+        self::assertCount(1, $buttons, 'workspaces module in workspace 2 without conflicts shows the conflicts button');
         self::assertStringContainsString('<span class="badge badge-pill badge-default">0</span>', $buttons[0]->render(), 'conflicts button in workspace 2 without conflicts shows a neutral 0');
     }
 
@@ -98,7 +99,7 @@ final class WorkspacesModuleTest extends FunctionalTestCase
     private function loadsPublishSummary(): bool
     {
         $before = $this->publishSummaryInstructions();
-        (new ButtonBar())->getButtons();
+        GeneralUtility::makeInstance(ButtonBar::class)->getButtons($GLOBALS['TYPO3_REQUEST'] ?? new ServerRequest());
         return $this->publishSummaryInstructions() > $before;
     }
 
@@ -118,7 +119,7 @@ final class WorkspacesModuleTest extends FunctionalTestCase
     private function conflictsButtons(): array
     {
         $found = [];
-        $buttons = (new ButtonBar())->getButtons();
+        $buttons = GeneralUtility::makeInstance(ButtonBar::class)->getButtons($GLOBALS['TYPO3_REQUEST'] ?? new ServerRequest());
         array_walk_recursive(
             $buttons,
             static function (mixed $button) use (&$found): void {

@@ -12,6 +12,7 @@ use R3H6\WorkspacesGuard\EventListener\AddConflictsRoute;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
+use TYPO3\CMS\Backend\Template\Components\Buttons\LinkButton;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -21,6 +22,7 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Lists the versions of the current workspace that cannot be published until
@@ -65,8 +67,8 @@ final readonly class OverviewController
     private function addBackButton(ModuleTemplate $view, int $pageId): void
     {
         $buttonBar = $view->getDocHeaderComponent()->getButtonBar();
-        $backButton = $buttonBar->makeLinkButton()
-            ->setHref((string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::MODULE, ['id' => $pageId]))
+        $backButton = GeneralUtility::makeInstance(LinkButton::class)
+            ->setHref((string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::module(), ['id' => $pageId]))
             ->setTitle($this->getLanguageService()->sL(self::LABELS . 'overview.back'))
             ->setShowLabelText(true)
             ->setIcon($this->iconFactory->getIcon('actions-view-go-back', IconSize::SMALL));

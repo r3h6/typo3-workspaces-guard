@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace R3H6\WorkspacesGuard\Tests\Functional\Hook;
 
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
 use R3H6\WorkspacesGuard\Messaging\PublishOutcomeNotifier;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\StreamFactory;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
@@ -19,13 +24,17 @@ use TYPO3\CMS\Core\SysLog\Action\Database as DatabaseAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Workspaces\Command\AutoPublishCommand;
-use TYPO3\CMS\Workspaces\Controller\Remote\MassActionHandler;
 use TYPO3\CMS\Workspaces\Service\StagesService;
 use TYPO3\CMS\Workspaces\Service\WorkspaceService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class PublishGuardTest extends FunctionalTestCase
 {
+    /**
+     * Number of records core publishes per call when publishing a whole workspace.
+     */
+    private const MASS_PUBLISH_BATCH_SIZE = 30;
+
     protected array $coreExtensionsToLoad = ['workspaces'];
 
     protected array $testExtensionsToLoad = ['r3h6/workspaces-guard'];
@@ -193,21 +202,20 @@ final class PublishGuardTest extends FunctionalTestCase
         $this->process(['tt_content' => [11 => ['header' => 'WS two header']]]);
         $this->inLive(['tt_content' => [11 => ['header' => 'Live header']]]);
         $newRecords = [];
-        for ($i = 1; $i <= MassActionHandler::MAX_RECORDS_TO_PROCESS; $i++) {
+        for ($i = 1; $i <= self::MASS_PUBLISH_BATCH_SIZE; $i++) {
             $newRecords['NEW' . $i] = ['pid' => 1, 'CType' => 'text', 'header' => 'New ' . $i];
         }
         $this->process(['tt_content' => $newRecords]);
 
-        $massActionHandler = new MassActionHandler();
-        $result = $massActionHandler->publishWorkspace((object)['init' => true]);
+        $result = $this->publishWholeWorkspace(true);
         self::assertFalse($result['error'], 'mass publish: init reports no error');
-        self::assertGreaterThan(MassActionHandler::MAX_RECORDS_TO_PROCESS, $result['total'], 'mass publish: workspace 2 holds more versions than one batch');
-        $firstBatch = array_slice(array_keys($this->user->getSessionData('workspaceMassAction')['tt_content'] ?? []), 0, MassActionHandler::MAX_RECORDS_TO_PROCESS);
+        self::assertGreaterThan(self::MASS_PUBLISH_BATCH_SIZE, $result['total'], 'mass publish: workspace 2 holds more versions than one batch');
+        $firstBatch = array_slice(array_keys($this->user->getSessionData('workspaceMassAction')['tt_content'] ?? []), 0, self::MASS_PUBLISH_BATCH_SIZE);
         self::assertContains(11, $firstBatch, 'mass publish: conflicting tt_content:11 is in the first batch');
         $total = $result['total'];
         $calls = 0;
         do {
-            $result = $massActionHandler->publishWorkspace((object)['init' => false]);
+            $result = $this->publishWholeWorkspace(false);
             self::assertFalse($result['error'], 'mass publish: batch ' . ++$calls . ' reports no error');
         } while ($result['processed'] < $total && $calls <= $total);
 
@@ -216,7 +224,35 @@ final class PublishGuardTest extends FunctionalTestCase
         $published = (int)$this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->executeQuery(
             "SELECT COUNT(*) FROM tt_content WHERE t3ver_wsid = 0 AND header LIKE 'New %'"
         )->fetchOne();
-        self::assertSame(MassActionHandler::MAX_RECORDS_TO_PROCESS, $published, 'mass publish: every new record is published');
+        self::assertSame(self::MASS_PUBLISH_BATCH_SIZE, $published, 'mass publish: every new record is published');
+    }
+
+    /**
+     * One call of "publish whole workspace" as the workspaces module sends it
+     * to the ajax route workspace_dispatch, whose call payload differs per
+     * TYPO3 version.
+     *
+     * @return array{total: int, processed: int, error: mixed}
+     */
+    private function publishWholeWorkspace(bool $init): array
+    {
+        $call = (new Typo3Version())->getMajorVersion() >= 14
+            ? ['method' => 'publishEntireWorkspace']
+            : ['action' => 'MassActions', 'method' => 'publishWorkspace'];
+        $call['data'] = [['init' => $init]];
+        $target = $this->get(Router::class)->getRoute('ajax_workspace_dispatch')->getOption('target');
+        [$controllerClass, $method] = explode('::', $target);
+        $body = (new StreamFactory())->createStream((string)json_encode([$call]));
+        $body->rewind();
+        $request = (new ServerRequest('https://localhost/typo3/ajax/workspace/dispatch', 'POST'))->withBody($body);
+        self::assertTrue(class_exists($controllerClass), 'workspace_dispatch targets an existing controller');
+        $dispatch = [GeneralUtility::makeInstance($controllerClass), $method];
+        self::assertIsCallable($dispatch, 'workspace_dispatch targets a public method');
+        $response = $dispatch($request);
+        self::assertInstanceOf(ResponseInterface::class, $response, 'workspace_dispatch returns a response');
+        $results = json_decode((string)$response->getBody(), true);
+        self::assertSame(200, $response->getStatusCode(), 'mass publish: dispatch succeeds');
+        return $results[0]['result'];
     }
 
     /**

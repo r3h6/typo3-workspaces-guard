@@ -149,6 +149,6 @@ final class FieldPreviewTest extends UnitTestCase
 
     private function fieldPreview(): FieldPreview
     {
-        return new FieldPreview(new TextTokenizer(), new SanitizerBuilderFactory([]), self::createStub(TcaSchemaFactory::class), new ListMerge());
+        return new FieldPreview(new TextTokenizer(), new SanitizerBuilderFactory(), self::createStub(TcaSchemaFactory::class), new ListMerge());
     }
 }

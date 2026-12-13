@@ -44,7 +44,7 @@ final readonly class AddConflictsButton
         }
         $count = count($this->conflictingVersions->findFor($backendUser));
         $button = (new BadgeLinkButton())
-            ->setHref((string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::ROUTE, ['id' => (int)($request->getQueryParams()['id'] ?? 0)]))
+            ->setHref((string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::route(), ['id' => (int)($request->getQueryParams()['id'] ?? 0)]))
             ->setIcon($this->iconFactory->getIcon('actions-code-merge', IconSize::SMALL))
             ->setLabel($this->getLanguageService()->sL('LLL:EXT:workspaces_guard/Resources/Private/Language/locallang.xlf:overview.title'))
             ->setCount($count);
@@ -57,8 +57,8 @@ final readonly class AddConflictsButton
     {
         $module = $request->getAttribute('module');
         return $module instanceof ModuleInterface
-            && $module->getIdentifier() === AddConflictsRoute::MODULE
-            && $request->getAttribute('route')?->getOption('_identifier') === AddConflictsRoute::MODULE;
+            && $module->getIdentifier() === AddConflictsRoute::module()
+            && $request->getAttribute('route')?->getOption('_identifier') === AddConflictsRoute::module();
     }
 
     private function getBackendUser(): BackendUserAuthentication

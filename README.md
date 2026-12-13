@@ -10,7 +10,8 @@ This extension keeps track of what each workspace version changed, detects
 conflicts with live, keeps live changes of untouched fields when publishing,
 and blocks publishing of versions that would overwrite live changes.
 
-Requires TYPO3 13.4 with the system extension `workspaces`.
+Requires TYPO3 13.4 or 14.3 with the system extension `workspaces`. TYPO3
+12 is not supported.
 
 ## Installation
 
@@ -184,3 +185,12 @@ composer test:functional  # functional tests, in parallel on SQLite
 
 `composer run-script --list` shows the single `check:*` and `fix:*`
 scripts. `check:js` needs Node.js and installs ESLint with `npm ci`.
+
+The tests run against TYPO3 14.3 by default. To run them against 13.4,
+install it with `composer update -W --with typo3/cms-core:^13.4`. PHPStan
+and Rector run on 14.3 only: they check the code against the installed core,
+which on 13.4 lacks the 14.3 APIs.
+
+The extension version is declared twice, in `composer.json`
+(`extra.typo3/cms.version`, read by TYPO3 14) and in `ext_emconf.php`
+(read by TYPO3 13). Change both together.

@@ -80,11 +80,26 @@ one call would add a layer without isolating anything.
 
 ### Metadata in composer.json for v14, ext_emconf.php for v13
 
-Add `extra.typo3/cms.version` (`0.1.0-alpha`, mirroring `ext_emconf.php`)
+Add `extra.typo3/cms.version` (`0.1.0`, mirroring `ext_emconf.php`)
 and `extra.typo3/cms.Package.providesPackages: {}`. v14 then ignores
 `ext_emconf.php`. v13 in classic mode still needs it, so it stays.
 
 The version is duplicated until v13 is dropped; README states this.
+
+### Allow composer.lock
+
+v14's `PackageArtifactBuilder` reads the lock data on every
+`post-autoload-dump` and fails with "No lockfile found" under
+`config.lock: false`. composer.json drops that setting and `.gitignore`
+lists `/composer.lock` instead, so the lock file is written but never
+committed.
+
+### Back button without `ButtonBar::makeLinkButton()`
+
+v14 deprecates `ButtonBar::make*Button()` for the v14-only
+`ComponentFactory`. `OverviewController` builds its back button with
+`GeneralUtility::makeInstance(LinkButton::class)`, which is what both
+versions do internally, so no version branch is needed.
 
 ### Tests address core through version-neutral entry points
 
@@ -96,6 +111,9 @@ The version is duplicated until v13 is dropped; README states this.
   more versions than one batch.
 - `ButtonBar` comes from `GeneralUtility::makeInstance()`, and
   `getButtons()` receives the request. v13 ignores the extra argument.
+  The case "no request" passes an empty `ServerRequest`, because v14
+  requires one; the listeners still read the global request, which the
+  test unsets.
 - `new SanitizerBuilderFactory()` without arguments.
 - The docheader assertion checks for the element (`class="module-docheader`),
   not the bare word.
@@ -106,9 +124,19 @@ CI's static job resolves the highest dependencies, which is v14. PHPStan
 analyses the v13 branches as well, because the deprecated v13 APIs still
 exist in v14.
 
-On v13, PHPStan would report the v14 calls as unknown methods. Silencing
-them would take ignores that become unmatched on v14. So the v13 worktree
-runs the tests and every check except PHPStan.
+On v13, PHPStan would report the v14 calls as unknown methods, and
+Rector's `RemoveExtraParametersRector` would drop the request passed to
+`ButtonBar::getButtons()`. Silencing them would take ignores that become
+unmatched on v14. So the v13 verification runs the tests and every check
+except PHPStan and Rector.
+
+### Verify v13 in a throwaway copy
+
+The v13 verification runs in a copy of the worktree's files in a scratch
+directory, not in a second git worktree on a `verify/typo3-v13` branch:
+the implementation step may only change files inside its own worktree.
+The copy gets `composer update -W --with typo3/cms-core:^13.4` and
+`npm ci`; SQLite needs no further setup.
 
 ### CI matrix
 

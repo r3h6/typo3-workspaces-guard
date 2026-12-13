@@ -44,7 +44,7 @@ final readonly class PublishSummaryController
             'title' => $this->label($hasNotPublished ? 'publishSummary.title.notPublished' : 'publishSummary.title.overridden'),
             'message' => $this->message($summary),
             'conflictsUrl' => $hasNotPublished
-                ? (string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::ROUTE, ['id' => (int)($request->getQueryParams()['id'] ?? 0)])
+                ? (string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::route(), ['id' => (int)($request->getQueryParams()['id'] ?? 0)])
                 : null,
             'conflictsLabel' => $this->label('overview.title'),
         ]);

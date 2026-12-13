@@ -7,6 +7,7 @@ namespace R3H6\WorkspacesGuard\Tests\Functional\Controller;
 use PHPUnit\Framework\Attributes\Test;
 use R3H6\WorkspacesGuard\Controller\PublishSummaryController;
 use R3H6\WorkspacesGuard\Domain\Model\PublishOutcome;
+use R3H6\WorkspacesGuard\EventListener\AddConflictsRoute;
 use R3H6\WorkspacesGuard\Messaging\PublishOutcomeNotifier;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -49,7 +50,7 @@ final class PublishSummaryControllerTest extends FunctionalTestCase
         self::assertStringContainsString('"Overridden record"', $summary['message'], 'summary names the overridden record');
         self::assertStringContainsString('Workspace one', $summary['message'], 'summary names the workspace of the overridden record');
         self::assertLessThan(strpos($summary['message'], '"Overridden record"'), strpos($summary['message'], '"Blocked record"'), 'summary lists not published records first');
-        self::assertSame((string)$this->get(UriBuilder::class)->buildUriFromRoute('workspaces_admin.conflicts', ['id' => 1]), $summary['conflictsUrl'], 'summary with blocked records links to the conflicts view of the page');
+        self::assertSame((string)$this->get(UriBuilder::class)->buildUriFromRoute(AddConflictsRoute::route(), ['id' => 1]), $summary['conflictsUrl'], 'summary with blocked records links to the conflicts view of the page');
         self::assertNull($this->summary(), 'second call: summary is shown once');
 
         $this->createConflict(1, 10, 'Overridden again');

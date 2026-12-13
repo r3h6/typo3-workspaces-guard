@@ -35,8 +35,8 @@ final readonly class LoadPublishSummary
     {
         $module = $request->getAttribute('module');
         return $module instanceof ModuleInterface
-            && $module->getIdentifier() === AddConflictsRoute::MODULE
-            && $request->getAttribute('route')?->getOption('_identifier') === AddConflictsRoute::MODULE;
+            && $module->getIdentifier() === AddConflictsRoute::module()
+            && $request->getAttribute('route')?->getOption('_identifier') === AddConflictsRoute::module();
     }
 
     private function getBackendUser(): BackendUserAuthentication

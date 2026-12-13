@@ -17,3 +17,4 @@ delete them when done or promoted into a planned change.
 - [ ] 2026-12-02 — Site-relative images and links in the merge view preview resolve against the dialog URL, as the backend CSP (base-uri 'none') blocks <base href>; make them absolute on the server. (from: render-rich-text-in-merge-view)
 - [ ] 2026-12-12 — Saving the Home page form in a workspace stores fe_group '' over live '0', so the guard records fe_group as changed although the editor did not touch it; treat empty and 0 as equal. (from: scenario setup on Home)
 - [ ] 2026-12-13 — README "Resolving conflicts" still lists "Edit manually" as a choice, which f745770 dropped from the resolve dialog; update the list. (from: move-conflicts-into-workspaces-module)
+- [ ] 2026-12-13 — Check the workspaces module integration (conflicts button, conflicts view, back button, publish summary) in a browser on TYPO3 14.3; the tests do not run the module's JavaScript. (from: support-typo3-v14)

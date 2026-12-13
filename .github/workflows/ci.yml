@@ -41,8 +41,13 @@ jobs:
         include:
           - php: '8.2'
             dependencies: lowest
+            composer-options: --prefer-lowest
           - php: '8.4'
             dependencies: highest
+            composer-options: ''
+          - php: '8.4'
+            dependencies: typo3-13
+            composer-options: -W --with typo3/cms-core:^13.4
     name: tests (PHP ${{ matrix.php }}, ${{ matrix.dependencies }})
     steps:
       - uses: actions/checkout@v5
@@ -57,6 +62,6 @@ jobs:
           path: ~/.cache/composer
           key: composer-${{ matrix.php }}-${{ matrix.dependencies }}-${{ hashFiles('composer.json') }}
           restore-keys: composer-${{ matrix.php }}-${{ matrix.dependencies }}-
-      - run: composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+      - run: composer update --no-interaction --no-progress ${{ matrix.composer-options }}
       - run: composer test:unit
       - run: composer test:functional

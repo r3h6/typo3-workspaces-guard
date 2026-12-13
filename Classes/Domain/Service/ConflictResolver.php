@@ -16,6 +16,7 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\TextFieldType;
 use TYPO3\CMS\Core\Schema\TcaSchema;
@@ -164,7 +165,7 @@ final readonly class ConflictResolver
         $page = $table === 'pages' ? $version : BackendUtility::getRecord('pages', (int)$version['pid']);
         $permission = $table === 'pages' ? Permission::PAGE_EDIT : Permission::CONTENT_EDIT;
         $mayEdit = $user->check('tables_modify', $table)
-            && $user->recordEditAccessInternals($table, $version)
+            && $this->mayEditRecord($table, $version, $user)
             && $page !== null
             && $user->isInWebMount($page) !== null
             && ($user->calcPerms($page) & $permission) === $permission;
@@ -237,6 +238,20 @@ final readonly class ConflictResolver
         if ($dataHandler->errorLog !== []) {
             throw new \RuntimeException(implode(PHP_EOL, $dataHandler->errorLog), 1764500006);
         }
+    }
+
+    /**
+     * Record level edit access (language, edit lock, field values), through
+     * the API of the running TYPO3 version.
+     *
+     * @param array<string, mixed> $record
+     */
+    private function mayEditRecord(string $table, array $record, BackendUserAuthentication $user): bool
+    {
+        if ((new Typo3Version())->getMajorVersion() >= 14) {
+            return $user->checkRecordEditAccess($table, $record)->isAllowed;
+        }
+        return $user->recordEditAccessInternals($table, $record);
     }
 
     /**
