@@ -59,7 +59,7 @@ final class WorkspacesModuleTest extends FunctionalTestCase
         self::assertCount(1, $buttons, 'workspaces_admin in workspace 1 shows the conflicts button');
         $conflictsUrl = (string)$this->get(UriBuilder::class)->buildUriFromRoute(self::CONFLICTS_ROUTE, ['id' => 1]);
         self::assertStringStartsWith('<a href="' . htmlspecialchars($conflictsUrl) . '"', $buttons[0]->render(), 'conflicts button links to the conflicts view on page 1');
-        self::assertStringContainsString('<span class="badge">1</span>', $buttons[0]->render(), 'conflicts button counts the one version of workspace 1');
+        self::assertStringContainsString('<span class="badge badge-pill badge-warning">1</span>', $buttons[0]->render(), 'conflicts button counts the one version of workspace 1 as a warning');
 
         $this->request(self::CONFLICTS_ROUTE, ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'conflicts view itself shows no conflicts button');
@@ -78,7 +78,9 @@ final class WorkspacesModuleTest extends FunctionalTestCase
         $dataHandler->process_cmdmap();
         self::assertSame([], $dataHandler->errorLog, 'DataHandler errors deleting tt_content:11 in workspace 2');
         $this->request('workspaces_admin', ['id' => 1]);
-        self::assertSame([], $this->conflictsButtons(), 'workspaces_admin in workspace 2 without conflicts shows no conflicts button');
+        $buttons = $this->conflictsButtons();
+        self::assertCount(1, $buttons, 'workspaces_admin in workspace 2 without conflicts shows the conflicts button');
+        self::assertStringContainsString('<span class="badge badge-pill badge-default">0</span>', $buttons[0]->render(), 'conflicts button in workspace 2 without conflicts shows a neutral 0');
     }
 
     /**

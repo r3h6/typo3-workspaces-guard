@@ -27,8 +27,11 @@ final class BadgeLinkButtonTest extends UnitTestCase
         self::assertStringStartsWith('<a href="/typo3/module?id=1&amp;token=a&quot;b" class="btn btn-sm btn-default">', $html, 'link carries the escaped href and the button classes');
         self::assertStringContainsString('data-identifier="actions-code-merge"', $html, 'link shows the icon');
         self::assertStringContainsString('Conflicts &lt;b&gt;', $html, 'link shows the escaped label');
-        self::assertStringEndsWith('<span class="badge">3</span></a>', $html, 'link ends with the count badge');
+        self::assertStringEndsWith('<span class="badge badge-pill badge-warning">3</span></a>', $html, 'link ends with the count badge, highlighted as a warning');
         self::assertSame($html, (string)$button, 'string cast renders the button');
+        foreach ([0 => 'badge badge-pill badge-default', 1 => 'badge badge-pill badge-warning'] as $count => $classes) {
+            self::assertStringEndsWith('<span class="' . $classes . '">' . $count . '</span></a>', $button->setCount($count)->render(), 'count ' . $count . ' renders the badge as ' . $classes);
+        }
         self::assertSame(BadgeLinkButton::class, $button->getType(), 'type is the class name');
     }
 

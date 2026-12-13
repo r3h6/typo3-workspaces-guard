@@ -18,8 +18,8 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
 
 /**
- * Adds the conflicts button with the count of blocked versions to the
- * docheader of the workspaces module. The event carries no request, so the
+ * Adds the conflicts button with the count of blocked versions, also 0, to
+ * the docheader of the workspaces module in every workspace but live. The event carries no request, so the
  * module is taken from the global request; without one there is no button.
  */
 #[AsEventListener]
@@ -37,10 +37,11 @@ final readonly class AddConflictsButton
         if (!$request instanceof ServerRequestInterface || !$this->isWorkspacesModule($request)) {
             return;
         }
-        $count = count($this->conflictingVersions->findFor($this->getBackendUser()));
-        if ($count === 0) {
+        $backendUser = $this->getBackendUser();
+        if ($backendUser->workspace === 0) {
             return;
         }
+        $count = count($this->conflictingVersions->findFor($backendUser));
         $button = (new BadgeLinkButton())
             ->setHref((string)$this->uriBuilder->buildUriFromRoute(AddConflictsRoute::ROUTE, ['id' => (int)($request->getQueryParams()['id'] ?? 0)]))
             ->setIcon($this->iconFactory->getIcon('actions-code-merge', IconSize::SMALL))

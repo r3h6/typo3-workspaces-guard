@@ -59,6 +59,14 @@ Alternatives considered:
 - `toolbar-item-badge`: positions the badge absolutely relative to a
   `.toolbar-item-link`; in the docheader it would float out of place.
 
+### Manual check without a browser on the worktree
+
+The web server serves the main checkout, not the implementation worktree,
+so task 3.2 is checked without a browser: `WorkspacesModuleTest` covers the
+warning pill in a workspace with conflicts, the neutral `0` pill in one
+without, and no button in live. TYPO3 13.4's `backend.css` styles
+`badge-pill`, `badge-default` and `badge-warning`.
+
 ## Risks / Trade-offs
 
 - [The count is computed on every load of the workspaces module, now also

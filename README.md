@@ -90,10 +90,13 @@ Conflicting and unverifiable versions are resolved in a dialog that shows,
 per field, the original value, the current live value and the workspace
 value. It opens from three places:
 
-- **Web > Workspaces:** in a workspace with blocked versions, the
-  docheader shows a "Conflicts" button with their count. It opens a list of
-  every blocked version in your current workspace, on pages you may see,
-  with the conflicting fields, and a button back to the workspaces module.
+- **Web > Workspaces:** in every workspace, the docheader shows a
+  "Conflicts" button with the count of blocked versions: highlighted as a
+  warning when there are any, grey at 0. It opens a list of every blocked
+  version in your current workspace, on pages you may see, with the
+  conflicting fields, and a button back to the workspaces module; without
+  blocked versions the list reports that none is blocked. In live there is
+  no button.
 - **Context menu** of a record: "Resolve workspace conflicts" appears when the
   record's version in your current workspace is blocked.
 - **Record form:** a "Conflict with live: resolve" button next to each

@@ -9,7 +9,8 @@ use TYPO3\CMS\Core\Imaging\Icon;
 
 /**
  * Docheader link button with a count badge after its label. Core buttons
- * escape their label and have no badge.
+ * escape their label and have no badge. The badge is a pill, highlighted as
+ * a warning when the count is above 0 and neutral at 0.
  */
 final class BadgeLinkButton implements ButtonInterface
 {
@@ -56,7 +57,12 @@ final class BadgeLinkButton implements ButtonInterface
     {
         return '<a href="' . htmlspecialchars($this->href) . '" class="btn btn-sm btn-default">'
             . ($this->icon?->render() ?? '') . ' ' . htmlspecialchars($this->label)
-            . ' <span class="badge">' . $this->count . '</span></a>';
+            . ' <span class="' . $this->badgeClasses() . '">' . $this->count . '</span></a>';
+    }
+
+    private function badgeClasses(): string
+    {
+        return 'badge badge-pill ' . ($this->count > 0 ? 'badge-warning' : 'badge-default');
     }
 
     public function __toString(): string
