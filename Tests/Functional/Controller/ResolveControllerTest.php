@@ -80,6 +80,9 @@ final class ResolveControllerTest extends FunctionalTestCase
             }
         }
         self::assertSame(1, substr_count($body, '/record/edit'), 'dialog links once to the record form');
+        self::assertStringNotContainsString('target="_top"', $body, 'link to the record form does not replace the whole backend');
+        self::assertStringContainsString('data-workspacesguard-edit-record', $body, 'link to the record form is opened in the content area by the dialog module');
+        self::assertStringNotContainsString('data-workspacesguard-resolved', $body, 'dialog shown without a POST marks no saved decision');
         self::assertSame('<mark class="workspacesguard-ws">Layout 1</mark>', $this->column($sections['header_layout'], 'workspace'), 'select field header_layout shows its item label');
         self::assertStringContainsString('data-not-decided', $this->column($sections['header_layout'], 'result'), 'select field header_layout without decision is not decided');
         preg_match_all('/name="liveFingerprint\[(\w+)\]" value="(\w+)"/', $body, $matches);
@@ -121,13 +124,15 @@ final class ResolveControllerTest extends FunctionalTestCase
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version, 'field' => 'header'])->getBody();
         self::assertStringContainsString('name="decisions[header]"', $body, 'single field dialog shows header');
         self::assertStringNotContainsString('name="decisions[subheader]"', $body, 'single field dialog hides subheader');
+        self::assertStringNotContainsString('/record/edit', $body, 'single field dialog opened from the record form does not link to the record form');
 
-        $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
+        $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version], [
             'decisions' => ['header' => 'merge', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'merge', 'categories' => 'merge'],
             'merge' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
             'liveFingerprint' => ['header' => str_repeat('0', 64)] + $liveFingerprints,
-        ]);
+        ])->getBody();
         self::assertNotSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'decisions on an outdated live value resolve nothing');
+        self::assertStringNotContainsString('data-workspacesguard-resolved', $body, 'decisions rejected because live changed mark no saved decision');
 
         $conflictsBefore = $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts;
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
@@ -138,13 +143,14 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertSame($conflictsBefore, $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decision manual is no choice and resolves nothing');
         self::assertNotSame('Manual header', BackendUtility::getRecord('tt_content', $version, 'header', '', false)['header'], 'posted manual value is not written');
 
-        $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
+        $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version], [
             'decisions' => ['header' => 'merge', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'merge', 'categories' => 'merge'],
             'liveFingerprint' => $liveFingerprints,
             'merge' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '1,2'],
             'chunks' => ['header' => ['both']],
-        ]);
+        ])->getBody();
         self::assertSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decisions resolve the conflicts');
+        self::assertStringContainsString('data-workspacesguard-resolved', $body, 'dialog after saved decisions marks the saved decision for the opener');
         $row = BackendUtility::getRecord('tt_content', $version, 'header,header_layout', '', false);
         self::assertSame('WS header Live header', $row['header'], 'posted merge result writes the merged value');
         self::assertSame(2, (int)$row['header_layout'], 'posted take live writes the live value');

@@ -38,7 +38,7 @@ final class ConflictFieldWizardTest extends FunctionalTestCase
         $versionRow = ['uid' => 12, 't3ver_oid' => 10, VersionStateRepository::COLUMN => json_encode($state->toArray())];
 
         $html = $this->renderWizard('header', $versionRow);
-        self::assertStringContainsString('data-workspacesguard-resolve', $html, 'conflicting header shows the control');
+        self::assertStringContainsString('data-workspacesguard-field-control', $html, 'conflicting header shows the field control');
         self::assertStringContainsString('field=header', $html, 'control opens the dialog for header only');
         self::assertStringContainsString('uid=12', $html, 'control opens the dialog for version tt_content:12');
         self::assertSame('', $this->renderWizard('bodytext', $versionRow), 'changed field without conflict shows no control');

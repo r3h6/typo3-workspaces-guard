@@ -53,9 +53,8 @@ final readonly class ResolveController
             return $view->renderResponse('Resolve');
         }
 
-        if ($request->getMethod() === 'POST') {
-            $this->resolve($table, $versionUid, (array)($request->getParsedBody() ?? []), $view);
-        }
+        $resolved = $request->getMethod() === 'POST'
+            && $this->resolve($table, $versionUid, (array)($request->getParsedBody() ?? []), $view);
 
         $onlyField = (string)($request->getQueryParams()['field'] ?? '');
         $fields = array_values(array_filter(
@@ -73,15 +72,18 @@ final readonly class ResolveController
             'hasMerge' => array_filter($fields, static fn(ResolvableField $field): bool => $field->merge !== null) !== [],
             'accessProblem' => $accessProblem?->value,
             'workspaceTitle' => (string)(BackendUtility::getRecord('sys_workspace', (int)($version['t3ver_wsid'] ?? 0), 'title')['title'] ?? ''),
-            'editUrl' => (string)$this->uriBuilder->buildUriFromRoute('record_edit', ['edit' => [$table => [(int)($version['t3ver_oid'] ?? 0) => 'edit']]]),
+            // Only the field control of the record form opens the dialog for one field.
+            'editUrl' => $onlyField === '' ? (string)$this->uriBuilder->buildUriFromRoute('record_edit', ['edit' => [$table => [(int)($version['t3ver_oid'] ?? 0) => 'edit']]]) : '',
+            'resolved' => $resolved,
         ]);
         return $view->renderResponse('Resolve');
     }
 
     /**
      * @param array<string, mixed> $body
+     * @return bool whether decisions were saved
      */
-    private function resolve(string $table, int $versionUid, array $body, ModuleTemplate $view): void
+    private function resolve(string $table, int $versionUid, array $body, ModuleTemplate $view): bool
     {
         $decisions = [];
         foreach ((array)($body['decisions'] ?? []) as $field => $choice) {
@@ -93,13 +95,15 @@ final readonly class ResolveController
             }
         }
         if ($decisions === []) {
-            return;
+            return false;
         }
         try {
             $this->conflictResolver->resolve($table, $versionUid, $decisions, $this->getBackendUser());
             $view->addFlashMessage($this->translate('dialog.resolved'), '', ContextualFeedbackSeverity::OK);
+            return true;
         } catch (AccessDeniedException | \InvalidArgumentException | \RuntimeException $exception) {
             $view->addFlashMessage($exception->getMessage(), $this->translate('dialog.notResolved'), ContextualFeedbackSeverity::ERROR);
+            return false;
         }
     }
 

@@ -134,6 +134,18 @@
             <trans-unit id="fieldWizard.resolve">
                 <source>Conflict with live: resolve</source>
             </trans-unit>
+            <trans-unit id="fieldWizard.saveFirst.title">
+                <source>Save changes first</source>
+            </trans-unit>
+            <trans-unit id="fieldWizard.saveFirst.message">
+                <source>The form has unsaved changes. Save them before resolving this field, or they are lost when the form is reloaded after resolving.</source>
+            </trans-unit>
+            <trans-unit id="fieldWizard.saveFirst.save">
+                <source>Save and resolve</source>
+            </trans-unit>
+            <trans-unit id="fieldWizard.saveFirst.cancel">
+                <source>Cancel</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

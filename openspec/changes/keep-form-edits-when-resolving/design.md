@@ -51,7 +51,10 @@ sequenceDiagram
 ```
 
 The field control gets its own module (`field-control.js`) and its own
-marker attribute, and only that module imports FormEngine. If
+marker attribute (`data-workspacesguard-field-control`), and only that
+module imports FormEngine. The confirmation labels come from
+`locallang.xlf` and reach the module as data attributes of the control,
+which avoids loading the whole label file into `TYPO3.lang`. If
 `FormEngine.hasChange()` is true, it asks for confirmation with
 `Modal.confirm`. On confirm, it stores the dialog URL under one
 sessionStorage key and calls `FormEngine.saveDocument()`. When the module
@@ -98,9 +101,14 @@ form is closed. The server cannot fill in `returnUrl` itself, because it
 only knows the dialog's own URL.
 
 A click handler on the link (a `data-workspacesguard-edit-record` marker,
-handled by the dialog page's module) therefore appends
-`returnUrl = top.TYPO3.Backend.ContentContainer.getUrl()` and loads the
-result with `ContentContainer.setUrl()`. It then sets a flag on the modal
+handled by its own small module `edit-record-link.js` that the dialog page
+loads next to `merge-view.js`) therefore appends as `returnUrl` the path
+and query of the content frame's current location
+(`top.TYPO3.Backend.ContentContainer.get().location`) and loads the result
+with `ContentContainer.setUrl()`. In TYPO3 13.4 `ContentContainer.getUrl()`
+returns the module router's endpoint, which stays at the module's entry URL
+after navigation inside the content frame (for example from the
+workspaces module to its conflicts view), so it is not used. It then sets a flag on the modal
 and hides it. With that flag set, `openResolveDialog` skips `onClose`,
 because the content area is already loading a fresh form, and a refresh
 there would cancel that navigation. The `href` stays the plain edit URL,
@@ -115,18 +123,18 @@ and still have no `returnUrl`.
 
 - [`ContentContainer.getUrl()` returns the router endpoint, which may
   differ from the URL shown in the content iframe, for example after
-  in-module navigation] → Check this against TYPO3 13.4 during
-  implementation. Fall back to the iframe's `contentWindow.location` if the
-  endpoint is stale.
+  in-module navigation] → Confirmed in TYPO3 13.4: the endpoint stays at
+  the workspaces module after following its link to the conflicts view.
+  The return URL is taken from the content iframe's location instead.
 
 - [The save fails validation and the form is not submitted, so the
   remembered URL stays in sessionStorage] → Store a timestamp with the URL
   and ignore entries older than a minute. Always remove the key when the
   module loads.
 - [The modal iframe is not yet in the DOM when `openResolveDialog`
-  returns] → Attach the listener after the modal's render, or delegate the
-  `load` event in the capture phase on the modal element. Check this
-  against the TYPO3 13.4 modal implementation.
+  returns] → In TYPO3 13.4 the modal renders into its light DOM, so the
+  iframe becomes a descendant of the `typo3-backend-modal` element. The
+  `load` event is caught in the capture phase on that element.
 - [The reload after a saved decision is still a full form reload] → It is
   safe: the form was saved before the dialog opened, and the dialog cannot
   change any other field.

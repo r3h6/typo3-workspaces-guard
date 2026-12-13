@@ -9,10 +9,13 @@
 <f:section name="Content">
     <f:be.pageRenderer
         includeCssFiles="{0: 'EXT:workspaces_guard/Resources/Public/Css/merge-view.css'}"
-        includeJavaScriptModules="{0: '@r3h6/workspaces-guard/merge-view.js'}"
+        includeJavaScriptModules="{0: '@r3h6/workspaces-guard/merge-view.js', 1: '@r3h6/workspaces-guard/edit-record-link.js'}"
     />
     <f:variable name="ll" value="LLL:EXT:workspaces_guard/Resources/Private/Language/locallang.xlf:" />
     <h1><f:translate key="{ll}dialog.title" /></h1>
+    <f:if condition="{resolved}">
+        <div hidden data-workspacesguard-resolved></div>
+    </f:if>
 
     <f:if condition="{versionUid}">
         <f:if condition="{accessProblem} == 'otherWorkspace'">
@@ -35,7 +38,9 @@
                     <f:if condition="!{accessProblem}">
                         <p class="text-body-secondary"><f:translate key="{ll}dialog.stageHint" /></p>
                         <button type="submit" class="btn btn-primary"><f:translate key="{ll}dialog.submit" /></button>
-                        <a class="btn btn-link" href="{editUrl}" target="_top"><f:translate key="{ll}dialog.editRecord" /></a>
+                        <f:if condition="{editUrl}">
+                            <a class="btn btn-link" href="{editUrl}" data-workspacesguard-edit-record><f:translate key="{ll}dialog.editRecord" /></a>
+                        </f:if>
                     </f:if>
                 </form>
             </f:then>
