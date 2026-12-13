@@ -110,6 +110,10 @@ button, so no separate method is needed. The per-version read check
   `packageName`, which is the workspaces package. `OverviewController`
   creates its module template from a copy of the route with our package
   name.
+- The button listener identifies the workspaces module by the request
+  attributes `module` (identifier `workspaces_admin`) and `route` (option
+  `_identifier` equal to `workspaces_admin`), which excludes the conflicts
+  route.
 - The view keeps an `<h1>`, now with the label `overview.title`
   ("Conflicts") from `locallang.xlf`, which the button uses too.
   `Configuration/Icons.php` held only the module icon and is removed.
