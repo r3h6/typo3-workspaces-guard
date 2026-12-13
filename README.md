@@ -18,7 +18,8 @@ This extension stops that:
 
 ## Install
 
-Needs TYPO3 13.4 or 14.3 with the `workspaces` system extension.
+Needs PHP 8.2 to 8.5 and TYPO3 13.4 or 14.3 with the `workspaces` system
+extension.
 
 ```bash
 composer require r3h6/workspaces-guard
