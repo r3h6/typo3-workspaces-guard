@@ -158,13 +158,11 @@
                 </div>
                 <input type="hidden" name="merge[{row.name}]" value="{row.field.merge.text}" data-merge-output>
             </f:if>
-            <f:if condition="!{row.field.merge} || {row.kind} == 'list'">
-                <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
-                    <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
-                </div>
-                <textarea class="form-control mt-1" name="manual[{row.name}]" rows="2">{row.field.workspace}</textarea>
-            </f:if>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
+                <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
+            </div>
+            <textarea class="form-control mt-1" name="manual[{row.name}]" rows="2">{row.field.workspace}</textarea>
         </f:else>
     </f:if>
 </f:section>

@@ -75,7 +75,9 @@ final class ResolveControllerTest extends FunctionalTestCase
             self::assertStringContainsString($expected, $sections['categories'], 'category added on live only is pre-filled without conflict: ' . $expected);
         }
         self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[categories]" rows="2">1</textarea>', $sections['categories'], 'list field categories can be edited manually besides its merge result');
-        self::assertStringNotContainsString('name="manual[bodytext]"', $sections['bodytext'], 'merged text field bodytext is edited chunk by chunk, not as a whole');
+        foreach (['header', 'bodytext'] as $field) {
+            self::assertStringContainsString('id="decision-' . $field . '-manual"', $sections[$field], 'merged text field ' . $field . ' can be edited manually besides its merge result');
+        }
         self::assertSame('<mark class="workspacesguard-ws">Layout 1</mark>', $this->column($sections['header_layout'], 'workspace'), 'select field header_layout shows its item label');
         self::assertStringContainsString('data-not-decided', $this->column($sections['header_layout'], 'result'), 'select field header_layout without decision is not decided');
         self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout can be edited manually');

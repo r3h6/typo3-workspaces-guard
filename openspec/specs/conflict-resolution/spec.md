@@ -85,13 +85,26 @@ again.
 - **THEN** Y is in conflict again
 
 ### Requirement: Resolve by editing manually
-Choosing "edit manually" for a field SHALL set the version's field to the
-value the user entered and remove the conflict of that field.
+Every field besides child records SHALL be offered for manual editing as
+a whole value, also next to its merge result, so the user can set a value
+the merge does not produce. Choosing "edit manually" for a field SHALL set
+the version's field to the value the user entered and remove the conflict
+of that field.
 
 #### Scenario: Manual value
 - **GIVEN** field Y of the version of A in W is in conflict
 - **WHEN** the user resolves Y by entering "e"
 - **THEN** the version has Y = "e" and Y is not in conflict
+
+#### Scenario: Manual edit besides the merge result
+- **GIVEN** the header merge result is "One pear a day" without conflict
+- **WHEN** the user edits the header manually to "One pear a day keeps" and saves
+- **THEN** the version has the header "One pear a day keeps"
+
+#### Scenario: Custom order by manual edit
+- **GIVEN** the categories merge result is "Vegetables, Fruit" without conflict
+- **WHEN** the user edits the list manually to "Fruit, Vegetables" and saves
+- **THEN** the version has the categories "Fruit, Vegetables" in that order
 
 ### Requirement: Reject decisions on an outdated live value
 The dialog SHALL post, for every field, which live value it showed. Saving
@@ -161,8 +174,8 @@ why.
 - **THEN** the dialog is read-only and says resolving requires switching to W1
 
 ### Requirement: Merge view for text fields
-The merge view SHALL show a text field in three columns: the
-workspace value, the result and the live value, one row per merge chunk.
+The merge view SHALL show a text field in three columns: the workspace
+value, the result and the live value, one row per merge chunk.
 It SHALL mark in the workspace and live columns what each side changed
 compared to the original value.
 
@@ -384,16 +397,6 @@ relationship) SHALL be decided as a whole value, not merged item by item.
 - **GIVEN** the categories merge result is "Vegetables, Fruit"
 - **WHEN** the user saves with "Use merge result"
 - **THEN** the version has the categories "Vegetables, Fruit" and the field is not in conflict
-
-### Requirement: Manual edit of list fields
-Besides its merge result, a list field SHALL be offered for manual editing
-as a whole value, so the user can set an order or item list the merge does
-not produce.
-
-#### Scenario: Custom order by manual edit
-- **GIVEN** the categories merge result is "Vegetables, Fruit" without conflict
-- **WHEN** the user edits the list manually to "Fruit, Vegetables" and saves
-- **THEN** the version has the categories "Fruit, Vegetables" in that order
 
 ### Requirement: Original of untouched relation fields
 A relation field the workspace did not change, which conflicts because live
