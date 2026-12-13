@@ -91,6 +91,8 @@ files per tool do not need a directory each.
   offered composer-based, keyed to the installed (highest) PHPUnit, which
   could produce code PHPUnit 11 at lowest dependencies cannot run; so no
   PHPUnit or testing-framework set is configured.
+- Rector scans `Build/`, `Classes/`, `Configuration/`, `Tests/`, `ext_emconf.php`
+  and `ext_localconf.php`.
 - **ergebnis/composer-normalize**, **icanhazstring/composer-unused**.
 - **XLIFF/YAML**: Symfony's `XliffLintCommand` and `YamlLintCommand`,
   registered in a small console script `Build/lint.php`.
@@ -181,7 +183,8 @@ flowchart TB
 - Both jobs run `composer update` instead of `install`, since there is no
   lock file.
 - `concurrency` cancels superseded runs on the same ref.
-- The workflow's actions are pinned to major versions.
+- The workflow's actions are pinned to major versions; the static job
+  caches npm through `actions/setup-node`.
 
 Alternative: the full 3 x 2 PHP/dependency matrix. Rejected for now: the
 extension has no version-specific code paths, so the two corners cover

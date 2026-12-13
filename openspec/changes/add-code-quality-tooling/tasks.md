@@ -18,7 +18,7 @@
 
 ## 4. Rector
 
-- [x] 4.1 Add `rector/rector` and `ssch/typo3-rector`, `Build/rector.php` with the TYPO3 13, testing-framework and PHP 8.2 sets, and the scripts `check:php:rector` (dry run) and `fix:php:rector`; verify the dry run lists its proposed changes
+- [x] 4.1 Add `rector/rector` and `ssch/typo3-rector`, `Build/rector.php` with the TYPO3 13 level set and the PHP 8.2 set (no testing-framework or PHPUnit set, see design.md - Tool choices), and the scripts `check:php:rector` (dry run) and `fix:php:rector`; verify the dry run lists its proposed changes
 - [x] 4.2 Apply or skip (with a comment saying why) each proposed rule, then run `fix:php:cs`; verify `check:php:rector`, `check:php:cs`, `check:php:stan` and both test suites pass
 
 ## 5. Composer and file-format checks
@@ -30,7 +30,7 @@
 
 ## 6. JavaScript lint
 
-- [x] 6.1 Add `package.json` with `eslint` and `@eslint/js` as dev dependencies, `package-lock.json`, `eslint.config.js` (recommended rules, browser globals, ES modules) and `node_modules/` in `.gitignore`; verify `npx eslint Resources/Public/JavaScript` runs
+- [x] 6.1 Add `package.json` with `eslint`, `@eslint/js` and `globals` as dev dependencies, `package-lock.json`, `eslint.config.js` (recommended rules, browser globals, ES modules) and `node_modules/` in `.gitignore`; verify `npx eslint Resources/Public/JavaScript` runs
 - [x] 6.2 Add the script `check:js` and fix the reported findings in `Resources/Public/JavaScript/`; verify `check:js` passes and the resolve dialog and merge view still work in the backend (the fixes change no behavior, see design.md - Tool choices)
 
 ## 7. Aggregate scripts
