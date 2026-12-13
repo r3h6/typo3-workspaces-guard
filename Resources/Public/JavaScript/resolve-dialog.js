@@ -3,9 +3,9 @@ import RegularEvent from '@typo3/core/event/regular-event.js';
 
 /**
  * Opens the resolve dialog in an iframe modal and calls onClose once the
- * modal is closed after a decision was saved in it, so the opener can show
- * the new state. A modal left for the record form skips onClose, as the
- * content area is already loading the form.
+ * modal is closed after a decision was saved in it, or while one is being
+ * saved, so the opener can show the new state. A modal left for the record
+ * form skips onClose, as the content area is already loading the form.
  */
 export function openResolveDialog(url, title, onClose = () => window.location.reload()) {
   const modal = Modal.advanced({
@@ -15,14 +15,24 @@ export function openResolveDialog(url, title, onClose = () => window.location.re
     title: title || '',
   });
   let resolved = false;
+  // A decision is saved once the form is posted; closing before its response loads must still refresh.
+  let saving = false;
   // The modal renders its iframe later; load does not bubble, so it is caught on the way down.
   modal.addEventListener('load', (event) => {
-    if (event.target.localName === 'iframe' && event.target.contentDocument?.querySelector('[data-workspacesguard-resolved]')) {
+    if (event.target.localName !== 'iframe') {
+      return;
+    }
+    const dialogDocument = event.target.contentDocument;
+    saving = false;
+    if (dialogDocument?.querySelector('[data-workspacesguard-resolved]')) {
       resolved = true;
     }
+    dialogDocument?.addEventListener('submit', () => {
+      saving = true;
+    });
   }, true);
   modal.addEventListener('typo3-modal-hidden', () => {
-    if (resolved && modal.dataset.workspacesguardEditRecord === undefined) {
+    if ((resolved || saving) && modal.dataset.workspacesguardEditRecord === undefined) {
       onClose();
     }
   });

@@ -78,9 +78,12 @@ After a successful `resolve()`, `ResolveController` assigns `resolved`.
 `Resolve.html` then renders a `data-workspacesguard-resolved` marker.
 `openResolveDialog` listens to the `load` event of the modal's iframe. If
 the same-origin document contains the marker, it sets a flag that stays set
-for the rest of the modal's life. The `onClose` callback runs only when the
-flag is set. A rejected POST renders no marker, so the opener is not
-refreshed.
+for the rest of the modal's life. On each load it also listens to `submit`
+in the dialog document: the decision is written while the POST runs, so a
+modal closed before the response loads counts as saving. The `onClose`
+callback runs only when the flag is set or a submit has no response yet. A
+rejected POST renders no marker, so the opener is not refreshed once its
+response loaded.
 
 Alternative: count iframe loads. A second load does not tell a saved
 decision apart from a rejected one. `postMessage` would work too, but it is

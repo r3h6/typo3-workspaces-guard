@@ -64,8 +64,9 @@ only after the form was saved; cancelling SHALL keep the form unchanged.
 
 ### Requirement: Refresh the opener only after a saved decision
 Closing the resolve dialog SHALL refresh the view it was opened from only
-when a decision was saved in the dialog. Closing a dialog in which nothing
-was saved, or in which saving was rejected, SHALL leave the view as it is.
+when a decision was saved in the dialog, or was submitted and its response
+is not shown yet. Closing a dialog in which nothing was saved, or in which
+saving was rejected, SHALL leave the view as it is.
 
 #### Scenario: Closing without a decision
 - **GIVEN** the user edits A in W and Y is in conflict
@@ -76,6 +77,11 @@ was saved, or in which saving was rejected, SHALL leave the view as it is.
 - **GIVEN** the user opened the resolve dialog from the conflicts view
 - **WHEN** the user saves a decision and closes the dialog
 - **THEN** the conflicts view is refreshed
+
+#### Scenario: Closing while a decision is being saved
+- **GIVEN** the user edits A in W and Y is in conflict
+- **WHEN** the user submits a decision for Y and closes the dialog before the response is shown
+- **THEN** the record form is reloaded
 
 #### Scenario: Closing after a rejected decision
 - **GIVEN** the user opened the resolve dialog and the live value changed while deciding
