@@ -18,21 +18,21 @@ Requires TYPO3 13.4 or 14.3 with the system extension `workspaces`. TYPO3
 ```bash
 composer require r3h6/workspaces-guard
 vendor/bin/typo3 extension:setup
-vendor/bin/typo3 workspacesguard:recompute
+vendor/bin/typo3 workspace:guard:recompute
 ```
 
 `extension:setup` adds the column `tx_workspacesguard_state` to every
-workspace-aware table. The first `workspacesguard:recompute` run fills the
+workspace-aware table. The first `workspace:guard:recompute` run fills the
 state of workspace versions that existed before the installation, while
 their record history still exists (see below).
 
 Then add a scheduler task "Execute console commands" with the command
-`workspacesguard:recompute`. It catches live changes made without the
+`workspace:guard:recompute`. It catches live changes made without the
 DataHandler (imports, Extbase, SQL). An hourly run is a reasonable start;
 publishing always checks the current records anyway.
 
 ```text
-vendor/bin/typo3 workspacesguard:recompute [--workspace=<id>]
+vendor/bin/typo3 workspace:guard:recompute [--workspace=<id>]
 
 Recomputed versions: 12
 Conflicting versions: 2

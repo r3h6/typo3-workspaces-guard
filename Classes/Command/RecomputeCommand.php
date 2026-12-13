@@ -13,7 +13,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
-    name: 'workspacesguard:recompute',
+    name: 'workspace:guard:recompute',
     description: 'Recompute the conflict state of all workspace versions.'
 )]
 final class RecomputeCommand extends Command

@@ -29,7 +29,7 @@
 
 ## 5. Recompute command
 
-- [x] 5.1 Implement `workspacesguard:recompute [--workspace=<id>]`: build `changed` from history for versions without state, mark versions without history that differ from live, and versions whose relation lists differ from live, as unverifiable, recompute all versions and print conflicting and unverifiable counts; verify with a functional test covering the spec scenarios, including a live change made by SQL
+- [x] 5.1 Implement `workspace:guard:recompute [--workspace=<id>]`: build `changed` from history for versions without state, mark versions without history that differ from live, and versions whose relation lists differ from live, as unverifiable, recompute all versions and print conflicting and unverifiable counts; verify with a functional test covering the spec scenarios, including a live change made by SQL
 - [x] 5.2 Write the README: installation (schema update, initial recompute run, scheduler task), what the extension detects, and the limitation that workspace edits outside DataHandler are not tracked; verify the documented commands run as written in DDEV
 
 ## 6. Publish guard

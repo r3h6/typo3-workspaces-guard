@@ -151,7 +151,7 @@ lists of related live uids (`RecordValues`). Further findings:
 - `AfterRecordPublishedEvent`: recompute the remaining versions of the
   published live record in other workspaces, and set the column of the live
   row to `NULL`.
-- CLI command `workspacesguard:recompute [--workspace=<id>]`: rebuilds
+- CLI command `workspace:guard:recompute [--workspace=<id>]`: rebuilds
   `changed` from history for versions with a `NULL` state (a relation field
   whose list differs from live cannot be attributed from history, so such a
   version is unverifiable), recomputes all
@@ -262,7 +262,7 @@ reads the state from `databaseRow` directly.
 ## Migration Plan
 
 Install the extension, run the database schema update (adds the column),
-run `workspacesguard:recompute` once, and register it as a scheduler task.
+run `workspace:guard:recompute` once, and register it as a scheduler task.
 Uninstalling leaves an unused column behind.
 
 ## Open Questions
