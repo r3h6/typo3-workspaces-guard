@@ -80,6 +80,8 @@ one call would add a layer without isolating anything.
 
 ### Metadata in composer.json for v14, ext_emconf.php for v13
 
+Widen the `typo3/cms-*` constraints to `^13.4 || ^14.3` and the `typo3`
+and `workspaces` dependencies in `ext_emconf.php` to `13.4.0-14.3.99`.
 Add `extra.typo3/cms.version` (`0.1.0`, mirroring `ext_emconf.php`)
 and `extra.typo3/cms.Package.providesPackages: {}`. v14 then ignores
 `ext_emconf.php`. v13 in classic mode still needs it, so it stays.
@@ -104,16 +106,20 @@ versions do internally, so no version branch is needed.
 ### Tests address core through version-neutral entry points
 
 - Whole-workspace publish: the test looks up the target of the ajax route
-  `workspace_dispatch` in the backend `Router`, gets the controller from
+  `workspace_dispatch` (router name `ajax_workspace_dispatch`) in the
+  backend `Router`, gets the controller from
   the container and posts a JSON call. Only the call payload (method
   name, plus action on v13) depends on the version. The batch size of 30
   becomes a test constant, and the test asserts that the workspace holds
   more versions than one batch.
 - `ButtonBar` comes from `GeneralUtility::makeInstance()`, and
-  `getButtons()` receives the request. v13 ignores the extra argument.
-  The case "no request" passes an empty `ServerRequest`, because v14
-  requires one; the listeners still read the global request, which the
-  test unsets.
+  `getButtons()` receives `$GLOBALS['TYPO3_REQUEST']`, or an empty
+  `ServerRequest` when the test unset it (the "no request" case), because
+  v14 requires one. v13 ignores the extra argument. The listeners still
+  read the global request.
+- The tests that need the module identifier or the route name take them
+  from `AddConflictsRoute::module()` and `::route()`, so each assertion
+  names the module of the running version.
 - `new SanitizerBuilderFactory()` without arguments.
 - The docheader assertion checks for the element (`class="module-docheader`),
   not the bare word.
@@ -147,6 +153,11 @@ The test job gets three rows:
 | 8.2 | `--prefer-lowest` | 13.4 |
 | 8.4 | highest | 14.3 |
 | 8.4 | `-W --with typo3/cms-core:^13.4` | latest 13.4 |
+
+Each row carries its composer options as a matrix value
+(`composer-options`), which the `composer update` step passes on; the
+third row is labelled `typo3-13`. README documents how to run the tests
+against 13.4 locally and that PHPStan and Rector run on 14.3 only.
 
 Rector keeps `UP_TO_TYPO3_13`, the lowest supported version, so it never
 proposes v14-only APIs.
