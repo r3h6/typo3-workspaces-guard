@@ -61,13 +61,18 @@ once, not in every field.
 ### Requirement: Resolve by taking the live value
 Choosing "take live" for a field SHALL set the version's field to the current
 live value and remove the conflict of that field. Inline and file fields SHALL
-offer only "keep workspace" and a link to edit the record, because their
-content lives in child records that are resolved on their own versions.
+offer only "keep workspace", because their content lives in child records
+that are resolved on their own versions or in the record form.
 
 #### Scenario: Take live
 - **GIVEN** field Y of the version of A in W is in conflict with live Y = "c"
 - **WHEN** the user resolves Y with "take live"
 - **THEN** the version has Y = "c" and Y is not in conflict
+
+#### Scenario: Inline field
+- **GIVEN** the version of A in W has a conflict in an inline field
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** the inline field offers only "keep workspace"
 
 ### Requirement: Resolve by keeping the workspace value
 Choosing "keep workspace" for a field SHALL leave the version's field
@@ -84,27 +89,27 @@ again.
 - **WHEN** live Y is changed to "d"
 - **THEN** Y is in conflict again
 
-### Requirement: Resolve by editing manually
-Every field besides child records SHALL be offered for manual editing as
-a whole value, also next to its merge result, so the user can set a value
-the merge does not produce. Choosing "edit manually" for a field SHALL set
-the version's field to the value the user entered and remove the conflict
-of that field.
+### Requirement: Edit values in the record form
+The resolve dialog SHALL decide between the workspace value, the live value
+and the merge result, and SHALL NOT offer to edit a field as a whole value.
+A dialog the user may resolve SHALL link once to the record form of the
+version, where any other value is set.
 
-#### Scenario: Manual value
-- **GIVEN** field Y of the version of A in W is in conflict
-- **WHEN** the user resolves Y by entering "e"
-- **THEN** the version has Y = "e" and Y is not in conflict
+#### Scenario: No whole-value editing
+- **GIVEN** the version of A in W has conflicts in the text field X, the list field Y and the select field Z
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** none of X, Y and Z offers to edit the field as a whole value
+- **AND** the dialog links once to the record form of A in W
 
-#### Scenario: Manual edit besides the merge result
+#### Scenario: Correcting a clean merge
 - **GIVEN** the header merge result is "One pear a day" without conflict
-- **WHEN** the user edits the header manually to "One pear a day keeps" and saves
-- **THEN** the version has the header "One pear a day keeps"
+- **WHEN** the user wants the header "One pear a day keeps"
+- **THEN** the dialog offers no way to enter it and the user follows the link to the record form
 
-#### Scenario: Custom order by manual edit
-- **GIVEN** the categories merge result is "Vegetables, Fruit" without conflict
-- **WHEN** the user edits the list manually to "Fruit, Vegetables" and saves
-- **THEN** the version has the categories "Fruit, Vegetables" in that order
+#### Scenario: Read-only dialog
+- **GIVEN** a user working in W2 opens the resolve dialog for a version in W1
+- **WHEN** the dialog is shown read-only
+- **THEN** it does not link to the record form
 
 ### Requirement: Reject decisions on an outdated live value
 The dialog SHALL post, for every field, which live value it showed. Saving
@@ -212,8 +217,9 @@ SHALL never split an HTML tag.
 
 ### Requirement: Decide conflict chunks
 For each conflict chunk the user SHALL choose to take the workspace text, the
-live text, both, or to edit the chunk. Saving the merge result SHALL resolve
-the field like a manual value.
+live text, both, or to edit the chunk. Saving the merge result SHALL set the
+version's field to the merged text with every chunk decision applied and
+remove the conflict of that field.
 
 #### Scenario: Chunk decisions saved
 - **GIVEN** Y has one conflict chunk with workspace "2" and live "zwei" in "one _ three"
@@ -337,12 +343,12 @@ in all columns. Parts that neither side changed SHALL NOT be marked.
 - **WHEN** the user opens the resolve dialog for the version
 - **THEN** the result "One pear a day" marks "One" in the live colour and "pear" in the workspace colour
 
-### Requirement: Result column follows the decision
+### Requirement: Result column shows the chosen value
 The result column of every field SHALL show the value the field gets with
 the current decision: the workspace value for "keep workspace", the live
-value for "take live", the merge result or the manual value. Without a
-decision it SHALL show the pre-filled merge result where the field has
-one, and otherwise that no decision is made.
+value for "take live", or the merge result. Without a decision it SHALL
+show the pre-filled merge result where the field has one, and otherwise
+that no decision is made.
 
 #### Scenario: Taking live
 - **GIVEN** the select field Z has workspace "Left" and live "Right"
@@ -353,11 +359,6 @@ one, and otherwise that no decision is made.
 - **GIVEN** the select field Z has workspace "Left" and live "Right" and no decision
 - **WHEN** the user looks at the result column of Z
 - **THEN** it shows that Z is not decided yet
-
-#### Scenario: Manual rich text without merge is sanitized
-- **GIVEN** the rich-text field B has no merge result and its manual value is `<img src=x onerror=alert(1)>`
-- **WHEN** the user chooses "edit manually" for B
-- **THEN** the result column of B shows the image without the `onerror` attribute
 
 ### Requirement: Merge multi-value list fields
 A field that holds a list of records or items (categories, multiple select,
