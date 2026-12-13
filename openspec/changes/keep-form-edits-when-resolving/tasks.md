@@ -9,7 +9,7 @@
 
 - [x] 2.1 Extend the existing `ResolveControllerTest` scenarios: a successful POST renders `data-workspacesguard-resolved`, while a GET and a POST rejected because live changed do not. Verify the new assertions fail
 - [x] 2.2 Assign `resolved` in `ResolveController::resolve()` on success, render the marker in `Resolve.html`, and verify `ResolveControllerTest` passes
-- [x] 2.3 In `openResolveDialog`, set a sticky flag when the modal iframe's document contains the marker after a load, and run `onClose` only when the flag is set. Check where the iframe lives in the TYPO3 13.4 modal first. Verify with playwright-cli: closing the dialog without saving does not reload the conflicts view, and closing it after a saved decision does
+- [x] 2.3 In `openResolveDialog`, set a sticky flag when the modal iframe's document contains the marker after a load, and run `onClose` only when the flag is set or a submitted decision has no response yet (closing while saving). Check where the iframe lives in the TYPO3 13.4 modal first. Verify with playwright-cli: closing the dialog without saving does not reload the conflicts view, and closing it after a saved decision does
 
 ## 3. Save the record form before resolving from it
 

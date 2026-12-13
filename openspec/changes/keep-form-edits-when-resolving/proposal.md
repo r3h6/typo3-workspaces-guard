@@ -39,10 +39,13 @@ None.
 
 ## Impact
 
-- `Resources/Public/JavaScript/resolve-dialog.js`: unsaved-changes check
-  before opening from a field control, reopening after the save, refresh
-  only after a saved decision, opening the record form link in the content
-  area with the opener as return URL.
+- `Resources/Public/JavaScript/resolve-dialog.js`: refresh only after a
+  saved or still submitted decision, skipped when the modal was left for
+  the record form.
+- `Resources/Public/JavaScript/field-control.js` (new): unsaved-changes
+  check before opening from a field control, reopening after the save.
+- `Resources/Public/JavaScript/edit-record-link.js` (new): opens the
+  record form link in the content area with the opener as return URL.
 - `Resources/Private/Templates/Resolve.html` and `ResolveController`: a
   marker for a saved decision, no record form link for the single-field
   dialog.
