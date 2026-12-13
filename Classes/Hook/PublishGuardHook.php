@@ -6,7 +6,7 @@ namespace R3H6\WorkspacesGuard\Hook;
 
 use R3H6\WorkspacesGuard\Domain\Model\Publication;
 use R3H6\WorkspacesGuard\Domain\Service\PublishGuard;
-use R3H6\WorkspacesGuard\Messaging\BlockedPublicationNotifier;
+use R3H6\WorkspacesGuard\Messaging\PublishOutcomeNotifier;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 
@@ -21,7 +21,7 @@ final readonly class PublishGuardHook
 
     public function __construct(
         private PublishGuard $publishGuard,
-        private BlockedPublicationNotifier $notifier,
+        private PublishOutcomeNotifier $notifier,
     ) {}
 
     public function processCmdmap_beforeStart(DataHandler $dataHandler): void
@@ -35,9 +35,10 @@ final readonly class PublishGuardHook
                 }
             }
         }
-        foreach ($this->publishGuard->guard($publications) as $blocked) {
+        $report = $this->publishGuard->guard($publications);
+        foreach ($report->blocked as $blocked) {
             unset($dataHandler->cmdmap[$blocked->publication->table][$blocked->publication->liveUid]);
-            $this->notifier->notify($blocked, $dataHandler);
         }
+        $this->notifier->notify($report, $dataHandler);
     }
 }

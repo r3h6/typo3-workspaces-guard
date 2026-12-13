@@ -6,6 +6,7 @@ namespace R3H6\WorkspacesGuard\Tests\Functional\Hook;
 
 use PHPUnit\Framework\Attributes\Test;
 use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
+use R3H6\WorkspacesGuard\Messaging\PublishOutcomeNotifier;
 use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -18,6 +19,7 @@ use TYPO3\CMS\Core\SysLog\Action\Database as DatabaseAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Workspaces\Command\AutoPublishCommand;
+use TYPO3\CMS\Workspaces\Controller\Remote\MassActionHandler;
 use TYPO3\CMS\Workspaces\Service\StagesService;
 use TYPO3\CMS\Workspaces\Service\WorkspaceService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -89,9 +91,9 @@ final class PublishGuardTest extends FunctionalTestCase
         $parentVersion = $this->versionUid(2, 'tt_content', 10);
         $parentVersionBodytext = $this->row('tt_content', $parentVersion)['bodytext'];
         $commands = $this->get(WorkspaceService::class)->getCmdArrayForPublishWS(2);
-        $notifications = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier(FlashMessageQueue::NOTIFICATION_QUEUE);
-        $notifications->getAllMessagesAndFlush();
-        $this->process([], $commands, true);
+        self::assertSame(['tt_content:10', 'sys_file_reference:1', 'tt_content:11', 'pages:2'], array_keys($this->publishOutcomes()), 'one publish outcome per blocked record so far, inline child of tt_content:10 included');
+        $this->user->setAndSaveSessionData(PublishOutcomeNotifier::SESSION_KEY, null);
+        $this->process([], $commands);
         self::assertSame('Live again', $this->row('tt_content', 10)['header'], 'conflicting inline child: parent tt_content:10 is not published');
         self::assertSame('Live caption two', $this->row('sys_file_reference', 1)['title'], 'conflicting inline child: child sys_file_reference:1 is not published');
         self::assertSame('WS two parent', $this->row('tt_content', $parentVersion)['header'], 'conflicting inline child: parent version stays in the workspace');
@@ -103,14 +105,20 @@ final class PublishGuardTest extends FunctionalTestCase
         self::assertSame('title', $childLog['fields'] ?? null, 'log of blocked child names its conflicting field');
         self::assertSame('Workspace two', $childLog['workspace'] ?? null, 'log of blocked child names the workspace');
         self::assertSame('sys_file_reference:1', $this->blockedPublishLog('tt_content', 10)['blockedBy'] ?? null, 'log of blocked parent names the blocking child');
-        $messages = $notifications->getAllMessagesAndFlush();
-        self::assertCount(2, $messages, 'one notification per blocked record');
         $childTitle = BackendUtility::getRecordTitle('sys_file_reference', $this->row('sys_file_reference', 1));
-        $fieldLabel = $GLOBALS['LANG']->sL($GLOBALS['TCA']['sys_file_reference']['columns']['title']['label']);
-        $childMessage = implode("\n", array_map(static fn($message): string => $message->getMessage(), $messages));
-        self::assertStringContainsString($childTitle, $childMessage, 'notification names the blocked record');
-        self::assertStringContainsString('Workspace two', $childMessage, 'notification names the workspace');
-        self::assertStringContainsString($fieldLabel, $childMessage, 'notification names the conflicting field by its label');
+        $outcomes = $this->publishOutcomes();
+        self::assertCount(2, $outcomes, 'one publish outcome per blocked record');
+        self::assertSame(
+            ['kind' => 'blocked', 'key' => 'sys_file_reference:1', 'record' => $childTitle, 'workspace' => 'Workspace two', 'fields' => [$this->fieldLabel('sys_file_reference', 'title')], 'unverifiable' => false, 'blockedBy' => ''],
+            $outcomes['sys_file_reference:1'] ?? null,
+            'publish outcome of the blocked child names record, workspace and conflicting field by its label'
+        );
+        self::assertSame(
+            ['kind' => 'blocked', 'key' => 'tt_content:10', 'record' => 'Live again', 'workspace' => 'Workspace two', 'fields' => [], 'unverifiable' => false, 'blockedBy' => $childTitle],
+            $outcomes['tt_content:10'] ?? null,
+            'publish outcome of the blocked parent names the blocking child'
+        );
+        self::assertFalse($this->get(FlashMessageService::class)->getMessageQueueByIdentifier(FlashMessageQueue::NOTIFICATION_QUEUE)->count() > 0, 'blocked publishes enqueue no notification');
 
         // Auto-publish: blocked versions of workspace 1 stay and are logged
         $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')
@@ -122,6 +130,120 @@ final class PublishGuardTest extends FunctionalTestCase
         self::assertTrue($this->blockedPublishLog('tt_content', 11)['unverifiable'] ?? false, 'auto-publish: unverifiable tt_content:11 is logged as such');
     }
 
+    #[Test]
+    public function workspaceAllowingConflictsPublishesOverThem(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Scenario.csv');
+        $this->user = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->user);
+        $this->process(['sys_workspace' => ['NEW1' => ['pid' => 0, 'title' => 'Workspace three']]]);
+        $newWorkspace = $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')
+            ->executeQuery("SELECT * FROM sys_workspace WHERE title = 'Workspace three'")->fetchAssociative();
+        self::assertSame(0, (int)$newWorkspace['tx_workspacesguard_allow_conflicts'], 'a new workspace does not allow publishing over conflicts');
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')
+            ->update('sys_workspace', ['tx_workspacesguard_allow_conflicts' => 1], ['uid' => 1]);
+        $this->user->setWorkspace(1);
+        $this->process(['tt_content' => [10 => ['header' => 'WS header'], 11 => ['bodytext' => 'WS text 11']]]);
+        $this->process(['sys_file_reference' => [1 => ['title' => 'WS caption']]]);
+        $this->inLive(['tt_content' => [10 => ['header' => 'Live header', 'bodytext' => 'Live text two'], 11 => ['header' => 'Live header 11']]]);
+        $this->inLive(['sys_file_reference' => [1 => ['title' => 'Live caption two']]]);
+        $version = $this->versionUid(1, 'tt_content', 11);
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')->delete('sys_history', ['recuid' => $version, 'tablename' => 'tt_content']);
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->update('tt_content', [VersionStateRepository::COLUMN => null], ['uid' => $version]);
+
+        $captionTitle = BackendUtility::getRecordTitle('sys_file_reference', $this->row('sys_file_reference', 1));
+        $this->process([], $this->get(WorkspaceService::class)->getCmdArrayForPublishWS(1));
+
+        self::assertSame(
+            [
+                'sys_file_reference:1' => ['kind' => 'overridden', 'key' => 'sys_file_reference:1', 'record' => $captionTitle, 'workspace' => 'Workspace one', 'fields' => [$this->fieldLabel('sys_file_reference', 'title')], 'unverifiable' => false, 'blockedBy' => ''],
+                'tt_content:10' => ['kind' => 'overridden', 'key' => 'tt_content:10', 'record' => 'Live header', 'workspace' => 'Workspace one', 'fields' => [$this->fieldLabel('tt_content', 'header')], 'unverifiable' => false, 'blockedBy' => ''],
+                'tt_content:11' => ['kind' => 'overridden', 'key' => 'tt_content:11', 'record' => 'Live header 11', 'workspace' => 'Workspace one', 'fields' => [], 'unverifiable' => true, 'blockedBy' => ''],
+            ],
+            $this->sorted($this->publishOutcomes()),
+            'one publish outcome per overridden record with its title, workspace and overwritten fields'
+        );
+
+        $live = $this->row('tt_content', 10);
+        self::assertSame('WS header', $live['header'], 'conflict: workspace value of the conflicting field is published');
+        self::assertSame('Live text two', $live['bodytext'], 'conflict: live edit of an untouched field survives');
+        self::assertSame('WS caption', $this->row('sys_file_reference', 1)['title'], 'conflicting inline child sys_file_reference:1 is published with its parent');
+        $live = $this->row('tt_content', 11);
+        self::assertSame('Second', $live['header'], 'unverifiable: version value is published over the live change');
+        self::assertSame('WS text 11', $live['bodytext'], 'unverifiable: workspace change is published');
+
+        foreach (['tt_content' => 10, 'sys_file_reference' => 1] as $table => $uid) {
+            $log = $this->publishLog($table, $uid, SystemLogErrorClassification::WARNING);
+            self::assertSame('Workspace one', $log['workspace'] ?? null, 'warning for ' . $table . ':' . $uid . ' names the workspace');
+            self::assertSame($table === 'tt_content' ? 'header' : 'title', $log['fields'] ?? null, 'warning for ' . $table . ':' . $uid . ' names the overwritten field');
+        }
+        $log = $this->publishLog('tt_content', 11, SystemLogErrorClassification::WARNING);
+        self::assertSame('Workspace one', $log['workspace'] ?? null, 'warning for unverifiable tt_content:11 names the workspace');
+        self::assertTrue($log['unverifiable'] ?? false, 'warning for unverifiable tt_content:11 states the unknown changes');
+    }
+
+    #[Test]
+    public function publishingTheWholeWorkspaceProcessesEveryBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Scenario.csv');
+        $this->user = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->user);
+        $this->user->setWorkspace(2);
+        $this->process(['tt_content' => [11 => ['header' => 'WS two header']]]);
+        $this->inLive(['tt_content' => [11 => ['header' => 'Live header']]]);
+        $newRecords = [];
+        for ($i = 1; $i <= MassActionHandler::MAX_RECORDS_TO_PROCESS; $i++) {
+            $newRecords['NEW' . $i] = ['pid' => 1, 'CType' => 'text', 'header' => 'New ' . $i];
+        }
+        $this->process(['tt_content' => $newRecords]);
+
+        $massActionHandler = new MassActionHandler();
+        $result = $massActionHandler->publishWorkspace((object)['init' => true]);
+        self::assertFalse($result['error'], 'mass publish: init reports no error');
+        self::assertGreaterThan(MassActionHandler::MAX_RECORDS_TO_PROCESS, $result['total'], 'mass publish: workspace 2 holds more versions than one batch');
+        $firstBatch = array_slice(array_keys($this->user->getSessionData('workspaceMassAction')['tt_content'] ?? []), 0, MassActionHandler::MAX_RECORDS_TO_PROCESS);
+        self::assertContains(11, $firstBatch, 'mass publish: conflicting tt_content:11 is in the first batch');
+        $total = $result['total'];
+        $calls = 0;
+        do {
+            $result = $massActionHandler->publishWorkspace((object)['init' => false]);
+            self::assertFalse($result['error'], 'mass publish: batch ' . ++$calls . ' reports no error');
+        } while ($result['processed'] < $total && $calls <= $total);
+
+        self::assertSame('Live header', $this->row('tt_content', 11)['header'], 'mass publish: conflicting tt_content:11 is not published');
+        self::assertSame('WS two header', $this->row('tt_content', $this->versionUid(2, 'tt_content', 11))['header'], 'mass publish: version of tt_content:11 stays in workspace 2');
+        $published = (int)$this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->executeQuery(
+            "SELECT COUNT(*) FROM tt_content WHERE t3ver_wsid = 0 AND header LIKE 'New %'"
+        )->fetchOne();
+        self::assertSame(MassActionHandler::MAX_RECORDS_TO_PROCESS, $published, 'mass publish: every new record is published');
+    }
+
+    /**
+     * The publish outcomes in the session of the user, by record key.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function publishOutcomes(): array
+    {
+        $outcomes = [];
+        foreach ($this->user->getSessionData(PublishOutcomeNotifier::SESSION_KEY) ?: [] as $outcome) {
+            $outcomes[$outcome['key']] = $outcome;
+        }
+        return $outcomes;
+    }
+
+    private function sorted(array $array): array
+    {
+        ksort($array);
+        return $array;
+    }
+
+    private function fieldLabel(string $table, string $field): string
+    {
+        return $GLOBALS['LANG']->sL($GLOBALS['TCA'][$table]['columns'][$field]['label']);
+    }
+
     /**
      * Data of the latest blocked publish log entry of a record.
      *
@@ -129,9 +251,19 @@ final class PublishGuardTest extends FunctionalTestCase
      */
     private function blockedPublishLog(string $table, int $uid): array
     {
+        return $this->publishLog($table, $uid, SystemLogErrorClassification::USER_ERROR);
+    }
+
+    /**
+     * Data of the latest publish log entry of a record with the given error level.
+     *
+     * @return array<string, mixed>
+     */
+    private function publishLog(string $table, int $uid, int $error): array
+    {
         $logData = $this->get(ConnectionPool::class)->getConnectionForTable('sys_log')->executeQuery(
             'SELECT log_data FROM sys_log WHERE tablename = ? AND recuid = ? AND action = ? AND error = ? ORDER BY uid DESC',
-            [$table, $uid, DatabaseAction::PUBLISH, SystemLogErrorClassification::USER_ERROR]
+            [$table, $uid, DatabaseAction::PUBLISH, $error]
         )->fetchOne();
         return is_string($logData) ? json_decode($logData, true) : [];
     }
@@ -143,7 +275,7 @@ final class PublishGuardTest extends FunctionalTestCase
         $versionBefore = $this->row($table, $versionUid);
 
         $this->user->setWorkspace($workspace);
-        $dataHandler = $this->process([], [$table => [$liveUid => ['version' => ['action' => 'publish', 'swapWith' => $versionUid]]]], true);
+        $dataHandler = $this->process([], [$table => [$liveUid => ['version' => ['action' => 'publish', 'swapWith' => $versionUid]]]]);
 
         self::assertSame($liveBefore, $this->row($table, $liveUid), $case . ': live ' . $table . ':' . $liveUid . ' is unchanged');
         $versionAfter = $this->row($table, $versionUid);
@@ -166,15 +298,13 @@ final class PublishGuardTest extends FunctionalTestCase
         return $this->process([], [$table => [$liveUid => ['version' => ['action' => 'publish', 'swapWith' => $this->versionUid($workspace, $table, $liveUid)]]]]);
     }
 
-    private function process(array $data, array $commands = [], bool $expectErrors = false): DataHandler
+    private function process(array $data, array $commands = []): DataHandler
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start($data, $commands, $this->user);
         $dataHandler->process_datamap();
         $dataHandler->process_cmdmap();
-        if (!$expectErrors) {
-            self::assertSame([], $dataHandler->errorLog, 'DataHandler errors');
-        }
+        self::assertSame([], $dataHandler->errorLog, 'DataHandler errors');
         return $dataHandler;
     }
 

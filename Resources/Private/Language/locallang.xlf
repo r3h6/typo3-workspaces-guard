@@ -2,17 +2,29 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
     <file source-language="en" datatype="plaintext" original="EXT:workspaces_guard/Resources/Private/Language/locallang.xlf" product-name="workspaces_guard">
         <body>
-            <trans-unit id="publishBlocked.title">
-                <source>Not published</source>
+            <trans-unit id="publishSummary.title.notPublished">
+                <source>Not everything was published</source>
             </trans-unit>
-            <trans-unit id="publishBlocked.conflicts">
-                <source>"%1$s" was not published from workspace "%2$s" because live changed the same fields: %3$s. Resolve the conflicts first.</source>
+            <trans-unit id="publishSummary.title.overridden">
+                <source>Published over conflicts</source>
             </trans-unit>
-            <trans-unit id="publishBlocked.unverifiable">
-                <source>"%1$s" was not published from workspace "%2$s" because its changes cannot be determined. Resolve it first.</source>
+            <trans-unit id="publishSummary.notPublished">
+                <source>Not published from workspace %1$s because live changed them too: %2$s. Resolve the conflicts first.</source>
             </trans-unit>
-            <trans-unit id="publishBlocked.dependent">
-                <source>"%1$s" was not published from workspace "%2$s" because it is published together with "%3$s", which is blocked.</source>
+            <trans-unit id="publishSummary.publishedOverConflicts">
+                <source>Published from workspace %1$s over live changes of the same fields: %2$s.</source>
+            </trans-unit>
+            <trans-unit id="publishSummary.publishedWithUnknownChanges">
+                <source>Published from workspace %1$s although their changes are unknown: %2$s.</source>
+            </trans-unit>
+            <trans-unit id="publishSummary.unverifiable">
+                <source>changes unknown</source>
+            </trans-unit>
+            <trans-unit id="publishSummary.dependent">
+                <source>published together with "%1$s"</source>
+            </trans-unit>
+            <trans-unit id="publishSummary.more">
+                <source>and %1$d more</source>
             </trans-unit>
             <trans-unit id="dialog.title">
                 <source>Resolve workspace conflicts</source>

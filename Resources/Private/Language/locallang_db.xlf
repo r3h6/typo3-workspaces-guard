@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="EXT:workspaces_guard/Resources/Private/Language/locallang_db.xlf" product-name="workspaces_guard">
+        <body>
+            <trans-unit id="sys_workspace.tx_workspacesguard_allow_conflicts">
+                <source>Allow publishing over conflicts</source>
+            </trans-unit>
+            <trans-unit id="sys_workspace.tx_workspacesguard_allow_conflicts.description">
+                <source>Publish versions in conflict with live and versions with unknown changes instead of blocking them. In conflicting fields the workspace value wins; live changes of untouched fields are still kept. Every such publish is logged as a warning.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

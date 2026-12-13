@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace R3H6\WorkspacesGuard\Domain\Service;
 
 use R3H6\WorkspacesGuard\Domain\Model\BlockedPublication;
+use R3H6\WorkspacesGuard\Domain\Model\OverriddenPublication;
 use R3H6\WorkspacesGuard\Domain\Model\Publication;
+use R3H6\WorkspacesGuard\Domain\Model\PublishReport;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
 use R3H6\WorkspacesGuard\Domain\Repository\RecordValues;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
@@ -15,6 +18,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  */
 final readonly class PublishGuard
 {
+    public const ALLOW_CONFLICTS = 'tx_workspacesguard_allow_conflicts';
+
     public function __construct(
         private VersionStateService $versionStateService,
         private ComparableFieldsFactory $comparableFieldsFactory,
@@ -25,24 +30,34 @@ final readonly class PublishGuard
 
     /**
      * Checks every publication from the current records. Blocked ones, and
-     * the records published together with them, are returned; all others
-     * take the live values of the fields the workspace did not change.
+     * the records published together with them, are reported as blocked;
+     * those of a workspace that allows publishing over conflicts as
+     * overridden. All others, and overridden ones in conflict, take the live
+     * values of the fields the workspace did not change.
      *
      * @param list<Publication> $publications
-     * @return list<BlockedPublication>
      */
-    public function guard(array $publications): array
+    public function guard(array $publications): PublishReport
     {
         $states = [];
         $published = [];
         $blocked = [];
+        $overridden = [];
         $byKey = [];
+        $allowsConflicts = [];
         foreach ($publications as $publication) {
             $key = $publication->key();
             $byKey[$key] = $publication;
             $published[$publication->table][] = $publication->liveUid;
             $states[$key] = $this->versionStateService->recompute($publication->table, $publication->versionUid);
-            if ($states[$key]?->isBlocked()) {
+            if (!$states[$key]?->isBlocked()) {
+                continue;
+            }
+            $workspace = $this->workspaceOf($publication);
+            $allowsConflicts[$workspace] ??= $this->allowsConflicts($workspace);
+            if ($allowsConflicts[$workspace]) {
+                $overridden[] = new OverriddenPublication($publication, $states[$key]);
+            } else {
                 $blocked[$publication->table][] = $publication->liveUid;
             }
         }
@@ -56,11 +71,33 @@ final readonly class PublishGuard
                 $blockedPublications[] = new BlockedPublication($publication, $states[$key], null);
             } elseif ($cause !== null) {
                 $blockedPublications[] = new BlockedPublication($publication, null, $byKey[$cause]);
-            } elseif ($states[$key] !== null) {
+            } elseif ($states[$key] !== null && !$states[$key]->unverifiable) {
                 $this->keepLiveValues($publication->table, $publication->liveUid, $publication->versionUid, $states[$key]);
             }
         }
-        return $blockedPublications;
+        return new PublishReport($blockedPublications, $overridden);
+    }
+
+    private function workspaceOf(Publication $publication): int
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($publication->table);
+        $queryBuilder->getRestrictions()->removeAll();
+        return (int)$queryBuilder->select('t3ver_wsid')
+            ->from($publication->table)
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($publication->versionUid, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne();
+    }
+
+    private function allowsConflicts(int $workspace): bool
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_workspace');
+        $queryBuilder->getRestrictions()->removeAll();
+        return (bool)$queryBuilder->select(self::ALLOW_CONFLICTS)
+            ->from('sys_workspace')
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($workspace, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne();
     }
 
     /**
@@ -70,8 +107,8 @@ final readonly class PublishGuard
      */
     private function keepLiveValues(string $table, int $liveUid, int $versionUid, VersionState $state): void
     {
-        if ($state->isBlocked()) {
-            throw new \LogicException(sprintf('Version %s:%d is blocked', $table, $versionUid), 1764500002);
+        if ($state->changed === null) {
+            throw new \LogicException(sprintf('Changes of version %s:%d are unknown', $table, $versionUid), 1764500002);
         }
         $fields = $this->comparableFieldsFactory->forTable($table);
         $liveValues = $this->recordValues->of($table, $liveUid, $fields);

@@ -77,14 +77,51 @@ made without the DataHandler right before publishing are caught too.
   ext:workspaces publishes together with a blocked record (an inline or file
   parent with its children) are blocked with it; unrelated records of the
   same publish are published.
-- **Message:** each blocked record gets a DataHandler log entry (System >
-  Log) naming the record, the workspace and the conflicting fields, or that
-  the version is unverifiable, or which record blocked it. The publishing
-  user also gets a notification. The workspace module ignores errors of its
-  publish actions, so the notification appears with the next module the
-  backend renders, for example after reloading the workspace module.
+- **Message:** each blocked record gets a log entry (System > Log) naming
+  the record, the workspace and the conflicting fields, or that the version
+  is unverifiable, or which record blocked it. The entry is not a
+  DataHandler error, so "Publish whole workspace" goes on with the other
+  records. The workspaces module reports the blocked records in a summary
+  (see below).
+
+### Publishing over conflicts
+
+A workspace record has the option "Allow publishing over conflicts" on its
+"Publishing" tab, off by default. When it is on, the guard blocks no
+version of that workspace:
+
+- In conflicting fields the workspace value is published over the live
+  change.
+- Fields the workspace did not change still keep their live value.
+- Unverifiable versions are published as ext:workspaces publishes them,
+  with all their values.
+- Records published together with such a version (inline or file parents
+  and children) are published too.
+
+Each such version gets a warning log entry naming the record, the
+workspace and the overwritten fields, or that its changes were unknown,
+and appears in the publish summary of the workspaces module.
 
 ## Resolving conflicts
+
+After a publish action in **Web > Workspaces** (publishing a record, a
+selection or the whole workspace, or sending records to the publish stage)
+one notification sums up what the guard did, once the record list reloads:
+
+- the records that were not published, with their workspace and the
+  conflicting fields, or that their changes are unknown, or which blocked
+  record they are published with;
+- the records published over conflicts, with the overwritten fields, and
+  those published with unknown changes (see "Publishing over conflicts").
+
+A summary with records not published stays open until you close it and
+offers a "Conflicts" button that opens the conflicts view. A summary of
+records published over conflicts is a warning that closes by itself. A
+publish without blocked or overridden records shows no summary, and each
+summary is shown only once. Records blocked while publishing elsewhere, for
+example from the workspace preview, are reported the next time the record
+list of the workspaces module loads. It lists up to 10 records per group
+and counts the others.
 
 Conflicting and unverifiable versions are resolved in a dialog that shows,
 per field, the original value, the current live value and the workspace

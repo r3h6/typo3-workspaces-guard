@@ -18,6 +18,8 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -55,6 +57,7 @@ final class WorkspacesModuleTest extends FunctionalTestCase
         self::assertStringContainsString('href="' . htmlspecialchars($backUrl) . '"', $body, 'conflicts view links back to workspaces_admin on page 1');
 
         $this->request('workspaces_admin', ['id' => 1]);
+        self::assertTrue($this->loadsPublishSummary(), 'workspaces_admin in workspace 1 loads the publish summary');
         $buttons = $this->conflictsButtons();
         self::assertCount(1, $buttons, 'workspaces_admin in workspace 1 shows the conflicts button');
         $conflictsUrl = (string)$this->get(UriBuilder::class)->buildUriFromRoute(self::CONFLICTS_ROUTE, ['id' => 1]);
@@ -63,14 +66,17 @@ final class WorkspacesModuleTest extends FunctionalTestCase
 
         $this->request(self::CONFLICTS_ROUTE, ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'conflicts view itself shows no conflicts button');
+        self::assertFalse($this->loadsPublishSummary(), 'conflicts view does not load the publish summary');
         $this->request('web_layout', ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'another module shows no conflicts button');
+        self::assertFalse($this->loadsPublishSummary(), 'another module does not load the publish summary');
         unset($GLOBALS['TYPO3_REQUEST']);
         self::assertSame([], $this->conflictsButtons(), 'no conflicts button without a request');
 
         $this->enterWorkspace(1, 0);
         $this->request('workspaces_admin', ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'workspaces_admin in live shows no conflicts button');
+        self::assertFalse($this->loadsPublishSummary(), 'workspaces_admin in live does not load the publish summary');
         $this->enterWorkspace(1, 0)->workspace = -99;
         $this->request('workspaces_admin', ['id' => 1]);
         self::assertSame([], $this->conflictsButtons(), 'workspaces_admin without access to live or any workspace (-99) shows no conflicts button');
@@ -84,6 +90,26 @@ final class WorkspacesModuleTest extends FunctionalTestCase
         $buttons = $this->conflictsButtons();
         self::assertCount(1, $buttons, 'workspaces_admin in workspace 2 without conflicts shows the conflicts button');
         self::assertStringContainsString('<span class="badge badge-pill badge-default">0</span>', $buttons[0]->render(), 'conflicts button in workspace 2 without conflicts shows a neutral 0');
+    }
+
+    /**
+     * Whether building the docheader buttons loads the publish summary module.
+     */
+    private function loadsPublishSummary(): bool
+    {
+        $before = $this->publishSummaryInstructions();
+        (new ButtonBar())->getButtons();
+        return $this->publishSummaryInstructions() > $before;
+    }
+
+    private function publishSummaryInstructions(): int
+    {
+        $instructions = array_filter(
+            $this->get(PageRenderer::class)->getJavaScriptRenderer()->toArray(),
+            static fn(array $item): bool => $item['payload'] instanceof JavaScriptModuleInstruction
+                && $item['payload']->getName() === '@r3h6/workspaces-guard/publish-summary.js'
+        );
+        return count($instructions);
     }
 
     /**

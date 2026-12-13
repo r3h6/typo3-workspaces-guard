@@ -119,14 +119,25 @@ Alternatives considered:
 
 A new AJAX route `workspacesguard_publish_summary` with
 `PublishSummaryController` reads and clears the session key. It returns
-`null` when there are no outcomes, otherwise
-`{severity, title, message, conflictsUrl}`:
+the JSON `null` when there are no outcomes, otherwise
+`{severity, title, message, conflictsUrl, conflictsLabel}`:
 - `severity` is `error` if any record was blocked, else `warning`.
 - `message` lists the records per outcome: not published, published over
   conflicts (with fields), published with unknown changes. It shows at most
   10 per outcome and then "and N more".
-- `conflictsUrl` is the conflicts route of the module, only when a record
-  was blocked.
+- `conflictsUrl` is the conflicts route of the module for the page `id`
+  the module passes, only when a record was blocked; otherwise `null`.
+- `conflictsLabel` is the label of the notification action, because the
+  module's `TYPO3.lang` does not hold the extension's labels.
+
+The message is one paragraph of sentences, one per outcome, because the
+notification renders its message as plain text.
+
+Each session entry is a `PublishOutcome` (domain model) with kind
+(`blocked` or `overridden`), record key and title, workspace title, field
+labels, `unverifiable` and the title of the blocking record. Whether the
+user has a session is checked by calling `getSession()`, which fails on a
+user without one; core offers no other check.
 
 The texts come from `locallang.xlf`. `PublishSummary` (domain model) groups
 and counts, and the controller renders it.
@@ -157,6 +168,12 @@ sequenceDiagram
     Patch-->>UI: Notification.error/warning
 ```
 
+The module also fetches the summary once when it loads: core's first
+`getWorkspaceInfos` may run before the module has patched the method, and
+outcomes from the workspace preview must still show when the module opens.
+All fetches run one after another, so the session is read again only after
+the previous fetch cleared it and nothing is shown twice.
+
 Every publish flow ends with exactly one `getWorkspaceInfos`, also the mass
 publish after all its batches. So one summary covers the whole action,
 and opening the module picks up outcomes from the preview. Filtering the
@@ -178,6 +195,12 @@ so the check stays duplicated for now.
 `tx_workspacesguard_allow_conflicts` (default 0) after `publish_access` on
 the publishing tab. `ext_tables.sql` adds the column. The label and
 description go into a new `locallang_db.xlf`.
+
+The worktree used for implementation has no TYPO3 installation of its own.
+The column and the publishing tab were checked with a throwaway SQLite
+installation (`typo3 setup`, `extension:setup`) under the ignored
+`config/` and `var/` directories, served with `php -S`, which also served
+the browser checks of the summary.
 
 ## Risks / Trade-offs
 
