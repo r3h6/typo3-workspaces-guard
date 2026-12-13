@@ -41,9 +41,6 @@
             <trans-unit id="dialog.choice.workspace">
                 <source>Keep workspace</source>
             </trans-unit>
-            <trans-unit id="dialog.choice.manual">
-                <source>Edit manually</source>
-            </trans-unit>
             <trans-unit id="dialog.choice.mergeResult">
                 <source>Use merge result</source>
             </trans-unit>
@@ -81,7 +78,7 @@
                 <source>Edit</source>
             </trans-unit>
             <trans-unit id="dialog.inlineHint">
-                <source>Related records are resolved on their own. Keep the workspace value or edit the record.</source>
+                <source>Related records are resolved on their own. Keep the workspace value here and change them in the record.</source>
             </trans-unit>
             <trans-unit id="dialog.editRecord">
                 <source>Edit record</source>
@@ -90,7 +87,7 @@
                 <source>Resolve</source>
             </trans-unit>
             <trans-unit id="dialog.stageHint">
-                <source>Taking the live value or editing manually saves the version and moves it back to the editing stage.</source>
+                <source>Taking the live value or the merge result saves the version and moves it back to the editing stage. Resolve before you edit the record, as decisions not yet saved are lost.</source>
             </trans-unit>
             <trans-unit id="dialog.readOnly.otherWorkspace">
                 <source>Resolving requires switching to workspace "%1$s".</source>

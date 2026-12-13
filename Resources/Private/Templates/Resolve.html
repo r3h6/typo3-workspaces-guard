@@ -30,11 +30,12 @@
                 </f:if>
                 <form method="post">
                     <f:for each="{rows}" as="row">
-                        <f:render section="Field" arguments="{row: row, ll: ll, accessProblem: accessProblem, editUrl: editUrl}" />
+                        <f:render section="Field" arguments="{row: row, ll: ll, accessProblem: accessProblem}" />
                     </f:for>
                     <f:if condition="!{accessProblem}">
                         <p class="text-body-secondary"><f:translate key="{ll}dialog.stageHint" /></p>
                         <button type="submit" class="btn btn-primary"><f:translate key="{ll}dialog.submit" /></button>
+                        <a class="btn btn-link" href="{editUrl}" target="_top"><f:translate key="{ll}dialog.editRecord" /></a>
                     </f:if>
                 </form>
             </f:then>
@@ -69,7 +70,7 @@
             <f:render section="MergeView" arguments="{row: row, ll: ll, accessProblem: accessProblem}" />
         </f:if>
         <f:if condition="!{accessProblem}">
-            <f:render section="Decision" arguments="{row: row, ll: ll, editUrl: editUrl}" />
+            <f:render section="Decision" arguments="{row: row, ll: ll}" />
         </f:if>
     </fieldset>
 </f:section>
@@ -144,7 +145,6 @@
     <f:if condition="{row.field.onlyKeepWorkspace}">
         <f:then>
             <p class="text-body-secondary mb-1"><f:translate key="{ll}dialog.inlineHint" /></p>
-            <a href="{editUrl}" target="_top"><f:translate key="{ll}dialog.editRecord" /></a>
         </f:then>
         <f:else>
             <div class="form-check form-check-inline">
@@ -158,11 +158,6 @@
                 </div>
                 <input type="hidden" name="merge[{row.name}]" value="{row.field.merge.text}" data-merge-output>
             </f:if>
-            <div class="form-check form-check-inline">
-                <input class="form-check-input" type="radio" name="{inputName}" value="manual" id="decision-{row.name}-manual">
-                <label class="form-check-label" for="decision-{row.name}-manual"><f:translate key="{ll}dialog.choice.manual" /></label>
-            </div>
-            <textarea class="form-control mt-1" name="manual[{row.name}]" rows="2">{row.field.workspace}</textarea>
         </f:else>
     </f:if>
 </f:section>

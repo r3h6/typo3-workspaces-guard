@@ -1,8 +1,8 @@
 /**
  * Field view of the resolve dialog. The result column follows the decision
  * of the field: the workspace or live column for "keep workspace" and "take
- * live", the merge result for "use merge result" and while undecided, the
- * escaped manual value, or "not decided" for a field without merge.
+ * live", the merge result for "use merge result" and while undecided, or
+ * "not decided" for a field without merge.
  *
  * A merged field joins its merged chunks and decided conflict chunks into
  * the merge result (list items with ","), writes it into the field's merge
@@ -95,7 +95,6 @@ class FieldView {
     this.htmlSeparator = section.dataset.htmlSeparator ?? '';
     this.choice = section.querySelector('[data-merge-result-choice]');
     this.output = section.querySelector('[data-merge-output]');
-    this.manual = section.querySelector(`textarea[name="manual[${CSS.escape(this.field)}]"]`);
     this.preview = section.querySelector('[data-merge-preview]');
     this.result = this.preview.querySelector('[data-preview="result"]');
     this.workspace = this.preview.querySelector('[data-preview="workspace"]');
@@ -153,8 +152,6 @@ class FieldView {
       html = this.columnHtml(this.workspace);
     } else if (decision === 'live') {
       html = this.columnHtml(this.live);
-    } else if (decision === 'manual' && this.manual) {
-      html = this.richText ? sanitize(this.manual.value) : escapeHtml(this.manual.value);
     } else if (this.chunks) {
       html = this.mergeHtml(texts);
     } else {

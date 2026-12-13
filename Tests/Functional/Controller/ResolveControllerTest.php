@@ -74,13 +74,14 @@ final class ResolveControllerTest extends FunctionalTestCase
         foreach (['id="decision-categories-merge" data-merge-result-choice>', 'name="merge[categories]" value="2,1" data-merge-output'] as $expected) {
             self::assertStringContainsString($expected, $sections['categories'], 'category added on live only is pre-filled without conflict: ' . $expected);
         }
-        self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[categories]" rows="2">1</textarea>', $sections['categories'], 'list field categories can be edited manually besides its merge result');
-        foreach (['header', 'bodytext'] as $field) {
-            self::assertStringContainsString('id="decision-' . $field . '-manual"', $sections[$field], 'merged text field ' . $field . ' can be edited manually besides its merge result');
+        foreach ($sections as $field => $section) {
+            foreach (['name="manual[', '-manual"'] as $unexpected) {
+                self::assertStringNotContainsString($unexpected, $section, $field . ' offers no whole-value editing: ' . $unexpected);
+            }
         }
+        self::assertSame(1, substr_count($body, '/record/edit'), 'dialog links once to the record form');
         self::assertSame('<mark class="workspacesguard-ws">Layout 1</mark>', $this->column($sections['header_layout'], 'workspace'), 'select field header_layout shows its item label');
         self::assertStringContainsString('data-not-decided', $this->column($sections['header_layout'], 'result'), 'select field header_layout without decision is not decided');
-        self::assertStringContainsString('<textarea class="form-control mt-1" name="manual[header_layout]"', $body, 'select field header_layout can be edited manually');
         preg_match_all('/name="liveFingerprint\[(\w+)\]" value="(\w+)"/', $body, $matches);
         $liveFingerprints = array_combine($matches[1], $matches[2]);
         ksort($liveFingerprints);
@@ -128,11 +129,19 @@ final class ResolveControllerTest extends FunctionalTestCase
         ]);
         self::assertNotSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'decisions on an outdated live value resolve nothing');
 
+        $conflictsBefore = $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts;
         $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
-            'decisions' => ['header' => 'merge', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'merge', 'categories' => 'manual'],
+            'decisions' => ['header' => 'manual'],
             'liveFingerprint' => $liveFingerprints,
-            'merge' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '2,1'],
-            'manual' => ['header' => 'Ignored manual header', 'categories' => '1,2'],
+            'manual' => ['header' => 'Manual header'],
+        ]);
+        self::assertSame($conflictsBefore, $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decision manual is no choice and resolves nothing');
+        self::assertNotSame('Manual header', BackendUtility::getRecord('tt_content', $version, 'header', '', false)['header'], 'posted manual value is not written');
+
+        $this->dispatch(['table' => 'tt_content', 'uid' => $version], [
+            'decisions' => ['header' => 'merge', 'subheader' => 'workspace', 'header_layout' => 'live', 'bodytext' => 'merge', 'categories' => 'merge'],
+            'liveFingerprint' => $liveFingerprints,
+            'merge' => ['header' => 'WS header Live header', 'bodytext' => 'New text 2', 'categories' => '1,2'],
             'chunks' => ['header' => ['both']],
         ]);
         self::assertSame([], $this->get(VersionStateRepository::class)->find('tt_content', $version)->conflicts, 'posted decisions resolve the conflicts');
@@ -140,7 +149,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertSame('WS header Live header', $row['header'], 'posted merge result writes the merged value');
         self::assertSame(2, (int)$row['header_layout'], 'posted take live writes the live value');
         $categories = $this->get(ConnectionPool::class)->getConnectionForTable('sys_category_record_mm')->select(['uid_local'], 'sys_category_record_mm', ['uid_foreign' => $version, 'tablenames' => 'tt_content', 'fieldname' => 'categories'], [], ['sorting_foreign' => 'ASC'])->fetchFirstColumn();
-        self::assertSame([1, 2], array_map('intval', $categories), 'posted manual value of list field categories writes its custom order');
+        self::assertSame([1, 2], array_map('intval', $categories), 'posted merge result of list field categories writes its order');
 
         $admin->setWorkspace(0);
         $this->process($admin, ['tt_content' => [10 => ['subheader' => 'Livesub2']]]);
@@ -148,6 +157,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
         self::assertStringContainsString('Workspace one', $body, 'read-only dialog names the workspace to switch to');
         self::assertStringNotContainsString('name="decisions[', $body, 'read-only dialog for an editor in workspace 2 has no decisions');
+        self::assertStringNotContainsString('/record/edit', $body, 'read-only dialog does not link to the record form');
         self::assertStringContainsString('Livesub2', $body, 'read-only dialog shows the values to an editor who may read the version');
 
         $connectionPool = $this->get(ConnectionPool::class);

@@ -8,5 +8,5 @@ enum Resolution: string
 {
     case TakeLive = 'live';
     case KeepWorkspace = 'workspace';
-    case Manual = 'manual';
+    case Merge = 'merge';
 }

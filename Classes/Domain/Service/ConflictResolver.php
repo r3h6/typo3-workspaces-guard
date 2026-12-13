@@ -208,7 +208,7 @@ final readonly class ConflictResolver
             }
             $value = match ($decision->resolution) {
                 Resolution::TakeLive => $liveValues[$decision->field],
-                Resolution::Manual => $decision->manualValue,
+                Resolution::Merge => $decision->mergedValue,
                 Resolution::KeepWorkspace => null,
             };
             if ($decision->resolution !== Resolution::KeepWorkspace) {

@@ -92,7 +92,7 @@ final class ConflictResolverTest extends FunctionalTestCase
         $this->inLive(['tt_content' => [10 => ['bodytext' => 'Live text 2 edited']]]);
         $stateBefore = $this->state($version);
         try {
-            $resolver->resolve('tt_content', $version, [new FieldDecision('bodytext', Resolution::Manual, 'WS text 2', $seenLive['bodytext'])], $this->user);
+            $resolver->resolve('tt_content', $version, [new FieldDecision('bodytext', Resolution::Merge, 'WS text 2', $seenLive['bodytext'])], $this->user);
             self::fail('live bodytext changed after the dialog showed it: deciding it is rejected');
         } catch (LiveChangedException) {
         }
@@ -106,9 +106,9 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertSame(StagesService::STAGE_PUBLISH_ID, (int)$this->row($version)['t3ver_stage'], 'stage kept after keep workspace only');
         self::assertNotContains('bodytext', $this->state($version)->conflicts, 'keep workspace only: no conflict');
 
-        // Manual value
-        $resolver->resolve('tt_content', $version, [new FieldDecision('header_link', Resolution::Manual, 'manual-link')], $this->user);
-        self::assertSame('manual-link', $this->row($version)['header_link'], 'edit manually: version has the entered value');
+        // Merged value
+        $resolver->resolve('tt_content', $version, [new FieldDecision('header_link', Resolution::Merge, 'merged-link')], $this->user);
+        self::assertSame('merged-link', $this->row($version)['header_link'], 'merge result: version has the merged value');
         self::assertSame([], $this->state($version)->conflicts, 'all conflicts resolved');
 
         // Live changes again after resolving
@@ -126,7 +126,7 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertSame('1', $relationFields['categories']->original, 'categories untouched in the workspace: workspace value is the original');
         self::assertFalse($relationFields['categories']->merge->hasConflicts(), 'category added on live only: no conflict');
         self::assertSame('2,1', $relationFields['categories']->merge->text, 'category added on live only: merge result is the live list');
-        $resolver->resolve('tt_content', $version, [new FieldDecision('categories', Resolution::Manual, $relationFields['categories']->merge->text)], $this->user);
+        $resolver->resolve('tt_content', $version, [new FieldDecision('categories', Resolution::Merge, $relationFields['categories']->merge->text)], $this->user);
         $comparableFields = $this->get(ComparableFieldsFactory::class)->forTable('tt_content');
         self::assertSame('2,1', $this->get(RecordValues::class)->of('tt_content', $version, $comparableFields)['categories'], 'use merge result: version has the merged categories');
         self::assertNotContains('categories', $this->state($version)->conflicts, 'use merge result: categories not in conflict');

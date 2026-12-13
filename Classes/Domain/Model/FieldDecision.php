@@ -13,11 +13,11 @@ final readonly class FieldDecision
     public function __construct(
         public string $field,
         public Resolution $resolution,
-        public ?string $manualValue = null,
+        public ?string $mergedValue = null,
         public ?string $liveFingerprint = null,
     ) {
-        if ($resolution === Resolution::Manual && $manualValue === null) {
-            throw new \InvalidArgumentException(sprintf('Field "%s" needs a value to be resolved manually', $field), 1764500003);
+        if ($resolution === Resolution::Merge && $mergedValue === null) {
+            throw new \InvalidArgumentException(sprintf('Field "%s" needs a merged value to be resolved by its merge result', $field), 1764500003);
         }
     }
 }
