@@ -100,6 +100,22 @@ and returns nothing in live. Its only callers are the conflicts view and the
 button, so no separate method is needed. The per-version read check
 (`VersionReadAccess::maySee`) stays.
 
+### Implementation notes
+
+- The route listener is `AddConflictsRoute`, the button listener
+  `AddConflictsButton`, the badge button `Backend\Button\BadgeLinkButton`
+  (setters instead of a constructor, so the service container can build it
+  like the other classes).
+- The backend takes the templates of a module route from the route's
+  `packageName`, which is the workspaces package. `OverviewController`
+  creates its module template from a copy of the route with our package
+  name.
+- The view keeps an `<h1>`, now with the label `overview.title`
+  ("Conflicts") from `locallang.xlf`, which the button uses too.
+  `Configuration/Icons.php` held only the module icon and is removed.
+- The manual check in the DDEV backend moved to the workflow follow-up:
+  DDEV serves the main checkout, so it can only run after the merge.
+
 ## Risks / Trade-offs
 
 - [The count runs a query per workspace-aware table on every load of the

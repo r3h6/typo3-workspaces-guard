@@ -25,14 +25,14 @@ final readonly class ConflictingVersions
     ) {}
 
     /**
-     * Blocked versions the user may see.
+     * Blocked versions in the user's current workspace that the user may see.
      *
      * @return list<ConflictingVersion>
      */
     public function findFor(BackendUserAuthentication $user): array
     {
-        $workspaceIds = $this->accessibleWorkspaceIds($user);
-        if ($workspaceIds === []) {
+        $workspaceId = (int)$user->workspace;
+        if ($workspaceId === 0 || $user->checkWorkspace($workspaceId) === false) {
             return [];
         }
         $versions = [];
@@ -40,7 +40,7 @@ final readonly class ConflictingVersions
             if (!$schema->isWorkspaceAware()) {
                 continue;
             }
-            foreach ($this->blockedVersions($schema->getName(), $workspaceIds) as $version) {
+            foreach ($this->blockedVersions($schema->getName(), [$workspaceId]) as $version) {
                 if ($this->versionReadAccess->maySee($user, $version->table, $version->workspaceId, $version->pageId)) {
                     $versions[] = $version;
                 }
@@ -90,15 +90,5 @@ final readonly class ConflictingVersions
             }
         }
         return $versions;
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function accessibleWorkspaceIds(BackendUserAuthentication $user): array
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_workspace');
-        $uids = $queryBuilder->select('uid')->from('sys_workspace')->executeQuery()->fetchFirstColumn();
-        return array_values(array_filter(array_map(intval(...), $uids), static fn(int $uid): bool => $user->checkWorkspace($uid) !== false));
     }
 }

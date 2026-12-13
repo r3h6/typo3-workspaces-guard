@@ -101,6 +101,12 @@
             <trans-unit id="dialog.notResolved">
                 <source>The decisions were not saved</source>
             </trans-unit>
+            <trans-unit id="overview.title">
+                <source>Conflicts</source>
+            </trans-unit>
+            <trans-unit id="overview.back">
+                <source>Back to Workspaces</source>
+            </trans-unit>
             <trans-unit id="overview.intro">
                 <source>These workspace versions are not published until their conflicts with live are resolved.</source>
             </trans-unit>

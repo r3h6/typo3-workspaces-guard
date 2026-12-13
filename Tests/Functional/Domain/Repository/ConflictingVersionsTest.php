@@ -36,30 +36,42 @@ final class ConflictingVersionsTest extends FunctionalTestCase
         $this->process($admin, ['tt_content' => [13 => ['header' => 'Live only']]]);
         $repository = $this->get(ConflictingVersions::class);
 
-        self::assertSame(['1:tt_content:10', '2:tt_content:11'], $this->keys($repository->findFor($admin)), 'admin sees the conflicting versions of both workspaces');
-        $editor = $this->setUpBackendUser(2);
-        self::assertSame(['1:tt_content:10', '2:tt_content:11'], $this->keys($repository->findFor($editor)), 'editor with access to both workspaces');
+        foreach ([0 => [], 1 => ['1:tt_content:10'], 2 => ['2:tt_content:11']] as $workspace => $expected) {
+            $admin->setWorkspace($workspace);
+            self::assertSame($expected, $this->keys($repository->findFor($admin)), 'admin in workspace ' . $workspace . ' sees the conflicting versions of that workspace only');
+            $editor = $this->enterWorkspace(2, $workspace);
+            self::assertSame($expected, $this->keys($repository->findFor($editor)), 'editor in workspace ' . $workspace . ' sees the conflicting versions of that workspace only');
+        }
 
         $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')->update('sys_workspace', ['members' => ''], ['uid' => 2]);
         $editor = $this->setUpBackendUser(2);
-        self::assertSame(['1:tt_content:10'], $this->keys($repository->findFor($editor)), 'editor with access to workspace 1 only');
+        $editor->workspace = 2;
+        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor in workspace 2 without access to workspace 2');
 
         $groups = $this->get(ConnectionPool::class)->getConnectionForTable('be_groups');
         $groups->update('be_groups', ['tables_select' => 'pages', 'tables_modify' => 'pages'], ['uid' => 1]);
-        $editor = $this->setUpBackendUser(2);
-        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor without access to tt_content');
+        $editor = $this->enterWorkspace(2, 1);
+        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor in workspace 1 without access to tt_content');
         $groups->update('be_groups', ['tables_select' => 'pages,tt_content,sys_file_reference,sys_category', 'tables_modify' => 'pages,tt_content,sys_file_reference'], ['uid' => 1]);
 
         $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 0], ['uid' => 1]);
-        $editor = $this->setUpBackendUser(2);
-        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor who cannot see page 1');
+        $editor = $this->enterWorkspace(2, 1);
+        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor in workspace 1 who cannot see page 1');
 
         $admin->setWorkspace(2);
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], ['tt_content' => [11 => ['delete' => 1]]], $admin);
         $dataHandler->process_cmdmap();
         self::assertSame([], $dataHandler->errorLog, 'DataHandler errors deleting tt_content:11 in workspace 2');
-        self::assertSame(['1:tt_content:10'], $this->keys($repository->findFor($admin)), 'conflicting version of tt_content:11 turned into a delete placeholder is not listed');
+        self::assertSame([], $this->keys($repository->findFor($admin)), 'conflicting version of tt_content:11 turned into a delete placeholder is not listed');
+    }
+
+    private function enterWorkspace(int $userUid, int $workspace): BackendUserAuthentication
+    {
+        $user = $this->setUpBackendUser($userUid);
+        $user->setWorkspace($workspace);
+        self::assertSame($workspace, $user->workspace, 'backend user ' . $userUid . ' works in workspace ' . $workspace);
+        return $user;
     }
 
     /**
