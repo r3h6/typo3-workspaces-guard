@@ -22,12 +22,4 @@ enum FieldKind: string
     {
         return in_array($this, [self::RichText, self::MultiLineText, self::SingleLineText], true);
     }
-
-    /**
-     * The kinds whose preview has a switch to a merge view.
-     */
-    public function hasMergeView(): bool
-    {
-        return in_array($this, [self::RichText, self::MultiLineText, self::List], true);
-    }
 }

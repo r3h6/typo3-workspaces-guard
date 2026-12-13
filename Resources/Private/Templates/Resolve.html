@@ -48,7 +48,7 @@
 <f:section name="Field">
     <fieldset class="workspacesguard-field" data-workspacesguard-field="{row.name}" data-kind="{row.kind}" data-separator="{row.field.merge.separator}" data-html-separator="{row.preview.separator}" data-chunks="{row.field.merge.chunks -> f:format.json()}" data-preview-chunks="{row.preview.chunks -> f:format.json()}">
         <legend class="h4">{row.label} <code>{row.name}</code></legend>
-        <f:if condition="{row.mergeView}">
+        <f:if condition="{row.field.merge}">
             <div class="btn-group mb-2" role="group">
                 <button type="button" class="btn btn-default active" data-merge-mode="preview"><f:translate key="{ll}dialog.mode.preview" /></button>
                 <button type="button" class="btn btn-default" data-merge-mode="source"><f:translate key="{ll}dialog.mode.source" /></button>
@@ -58,17 +58,14 @@
             <f:if condition="{row.field.merge}">
                 <p data-undecided-hint{f:if(condition: '!{row.preview.undecided}', then: ' hidden')}>
                     <f:translate key="{ll}dialog.undecided" /> <strong data-undecided-count>{row.preview.undecided}</strong>
-                    <f:if condition="{row.mergeView}">
+                    <f:if condition="{row.field.merge}">
                         <button type="button" class="btn btn-link p-0 align-baseline" data-merge-mode="source"><f:translate key="{ll}dialog.decideInSource" /></button>
                     </f:if>
                 </p>
             </f:if>
-            <f:if condition="{row.inlineMerge}">
-                <f:then><f:render section="InlineMerge" arguments="{row: row, ll: ll, accessProblem: accessProblem}" /></f:then>
-                <f:else><f:render section="Columns" arguments="{row: row, ll: ll}" /></f:else>
-            </f:if>
+            <f:render section="Columns" arguments="{row: row, ll: ll}" />
         </div>
-        <f:if condition="{row.mergeView}">
+        <f:if condition="{row.field.merge}">
             <f:render section="MergeView" arguments="{row: row, ll: ll, accessProblem: accessProblem}" />
         </f:if>
         <f:if condition="!{accessProblem}">
@@ -99,31 +96,6 @@
 </f:section>
 
 <f:section name="Result"><f:if condition="{row.field.merge}"><f:then>{row.preview.result -> f:format.raw()}</f:then><f:else><em class="workspacesguard-not-decided" data-not-decided><f:translate key="{ll}dialog.notDecided" /></em></f:else></f:if></f:section>
-
-<f:section name="InlineMerge">
-    <f:render section="Columns" arguments="{row: row, ll: ll}" />
-    <f:if condition="!{accessProblem}">
-        <f:for each="{row.field.merge.chunks}" as="chunk" iteration="iteration">
-            <f:if condition="{chunk.conflict}">
-                <div class="workspacesguard-inline-choice" data-chunk="{iteration.index}">
-                    <f:format.raw>{row.preview.chunks.{iteration.index}.result}</f:format.raw>
-                    <f:for each="{workspace: chunk.workspace, live: chunk.live, both: '', edit: ''}" as="text" key="choice">
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="chunks[{row.name}][{iteration.index}]" value="{choice}" id="chunk-{row.name}-{iteration.index}-{choice}">
-                            <label class="form-check-label" for="chunk-{row.name}-{iteration.index}-{choice}">
-                                <f:if condition="{choice} == 'workspace' || {choice} == 'live'">
-                                    <f:then><f:if condition="{text} === ''"><f:then><em><f:translate key="{ll}dialog.chunk.empty" /></em></f:then><f:else>{text}</f:else></f:if></f:then>
-                                    <f:else><f:translate key="{ll}dialog.chunk.{choice}" /></f:else>
-                                </f:if>
-                            </label>
-                        </div>
-                    </f:for>
-                    <input type="text" class="form-control form-control-sm mt-1" data-chunk-edit hidden value="{chunk.workspace}">
-                </div>
-            </f:if>
-        </f:for>
-    </f:if>
-</f:section>
 
 <f:section name="MergeView">
     <div class="workspacesguard-merge-grid mb-2" data-merge-source hidden>

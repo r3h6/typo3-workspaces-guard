@@ -161,7 +161,7 @@ why.
 - **THEN** the dialog is read-only and says resolving requires switching to W1
 
 ### Requirement: Merge view for text fields
-The merge view SHALL show a multi-line text field in three columns: the
+The merge view SHALL show a text field in three columns: the
 workspace value, the result and the live value, one row per merge chunk.
 It SHALL mark in the workspace and live columns what each side changed
 compared to the original value.
@@ -303,6 +303,11 @@ and merge view.
 - **WHEN** the user opens the resolve dialog for the version
 - **THEN** Y is shown as preview with a switch to its merge view
 
+#### Scenario: Single-line text with a switch
+- **GIVEN** the original header is "An apple a day", workspace is "An pear a day" and live is "One apple a day"
+- **WHEN** the user opens the resolve dialog for the version
+- **THEN** the header preview shows the result "One pear a day" with a switch to its merge view
+
 #### Scenario: Inline field preview
 - **GIVEN** the version of A in W has a conflict in an inline field with child records "Image 1" and "Image 2"
 - **WHEN** the user opens the resolve dialog for the version
@@ -340,22 +345,6 @@ one, and otherwise that no decision is made.
 - **GIVEN** the rich-text field B has no merge result and its manual value is `<img src=x onerror=alert(1)>`
 - **WHEN** the user chooses "edit manually" for B
 - **THEN** the result column of B shows the image without the `onerror` attribute
-
-### Requirement: Inline merge view for single-line text
-A single-line text field SHALL be shown in one view without switch: the
-workspace value, the result and the live value each on one line, with the
-changes of each side marked. Each conflict chunk SHALL be decided in place
-in the result line.
-
-#### Scenario: Merged line reads as one sentence
-- **GIVEN** the original header is "An apple a day", workspace is "An pear a day" and live is "One apple a day"
-- **WHEN** the user opens the resolve dialog for the version
-- **THEN** the result line reads "One pear a day" without a switch to another view
-
-#### Scenario: Conflict decided in the line
-- **GIVEN** the original header is "An apple", workspace is "An pear" and live is "An plum"
-- **WHEN** the user takes live for the conflict chunk in the result line
-- **THEN** the result line reads "An plum" and "Use merge result" becomes possible
 
 ### Requirement: Merge multi-value list fields
 A field that holds a list of records or items (categories, multiple select,

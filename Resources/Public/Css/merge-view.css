@@ -73,14 +73,6 @@
   overflow: auto;
 }
 
-.workspacesguard-inline-choice {
-  margin-top: 0.5rem;
-}
-
-.workspacesguard-inline-choice > .workspacesguard-placeholder {
-  margin-right: 0.5rem;
-}
-
 .workspacesguard-not-decided {
   color: var(--typo3-text-color-variant, #737373);
 }

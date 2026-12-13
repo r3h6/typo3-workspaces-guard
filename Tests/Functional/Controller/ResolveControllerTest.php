@@ -55,11 +55,11 @@ final class ResolveControllerTest extends FunctionalTestCase
                 self::assertStringContainsString('data-preview="' . $column . '"', $sections[$field] ?? '', $field . ' is shown in the field frame with the ' . $column . ' column');
             }
         }
-        foreach (['bodytext' => true, 'categories' => true, 'header' => false, 'header_layout' => false] as $field => $hasSwitch) {
+        foreach (['bodytext' => true, 'categories' => true, 'header' => true, 'header_layout' => false] as $field => $hasSwitch) {
             self::assertSame($hasSwitch, str_contains($sections[$field], 'data-merge-mode="source"'), $field . ($hasSwitch ? ' has' : ' has no') . ' switch to the merge view');
             self::assertSame($hasSwitch, str_contains($sections[$field], 'data-merge-source'), $field . ($hasSwitch ? ' has' : ' has no') . ' source merge grid');
         }
-        self::assertStringContainsString('class="workspacesguard-inline-choice" data-chunk="', $sections['header'], 'input field header decides its conflict chunk in the result line');
+        self::assertStringNotContainsString('workspacesguard-inline-choice', $sections['header'], 'input field header decides its conflict chunk in the merge view, not in the result line');
         self::assertSame(
             '<mark class="workspacesguard-live">Category two</mark>, Category one',
             $this->column($sections['categories'], 'live'),

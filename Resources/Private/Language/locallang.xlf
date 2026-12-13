@@ -80,9 +80,6 @@
             <trans-unit id="dialog.chunk.edit">
                 <source>Edit</source>
             </trans-unit>
-            <trans-unit id="dialog.chunk.empty">
-                <source>(nothing)</source>
-            </trans-unit>
             <trans-unit id="dialog.inlineHint">
                 <source>Related records are resolved on their own. Keep the workspace value or edit the record.</source>
             </trans-unit>

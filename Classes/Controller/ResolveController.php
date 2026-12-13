@@ -7,7 +7,6 @@ namespace R3H6\WorkspacesGuard\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
-use R3H6\WorkspacesGuard\Domain\Model\FieldKind;
 use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
@@ -141,12 +140,11 @@ final readonly class ResolveController
     }
 
     /**
-     * Every field comes with its preview; a merged field of a kind with a
-     * merge view gets the switch to it, a merged single-line text field is
-     * decided in its result line.
+     * Every field comes with its preview; a merged field gets the switch
+     * to its merge view.
      *
      * @param list<ResolvableField> $fields
-     * @return list<array{name: string, label: string, kind: string, field: ResolvableField, preview: array<string, mixed>, mergeView: bool, inlineMerge: bool}>
+     * @return list<array{name: string, label: string, kind: string, field: ResolvableField, preview: array<string, mixed>}>
      */
     private function rows(string $table, array $fields): array
     {
@@ -156,8 +154,6 @@ final readonly class ResolveController
             'kind' => $field->kind->value,
             'field' => $field,
             'preview' => $this->fieldPreview->preview($table, $field),
-            'mergeView' => $field->merge !== null && $field->kind->hasMergeView(),
-            'inlineMerge' => $field->merge !== null && $field->kind === FieldKind::SingleLineText,
         ], $fields);
     }
 
