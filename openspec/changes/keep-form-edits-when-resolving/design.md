@@ -111,8 +111,11 @@ and query of the content frame's current location
 with `ContentContainer.setUrl()`. In TYPO3 13.4 `ContentContainer.getUrl()`
 returns the module router's endpoint, which stays at the module's entry URL
 after navigation inside the content frame (for example from the
-workspaces module to its conflicts view), so it is not used. It then sets a flag on the modal
-and hides it. With that flag set, `openResolveDialog` skips `onClose`,
+workspaces module to its conflicts view), so it is not used. Once `setUrl()` resolves, it sets a flag on the modal
+and hides it. `setUrl()` rejects when the content area refuses to leave its
+page, for example a record form whose unsaved changes the user keeps
+editing; the dialog then stays open and closing it later refreshes the
+opener as usual. With that flag set, `openResolveDialog` skips `onClose`,
 because the content area is already loading a fresh form, and a refresh
 there would cancel that navigation. The `href` stays the plain edit URL,
 so the link still works without JS.

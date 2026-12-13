@@ -31,6 +31,12 @@ the view the dialog was opened from.
 - **THEN** the dialog closes and the record form of A in W opens in the content area, with the backend's module menu and top bar still shown
 - **AND** closing the record form shows the conflicts view again
 
+#### Scenario: Content area keeps its page
+- **GIVEN** the content area shows a record form with unsaved changes and the user saved a decision in the resolve dialog
+- **WHEN** the user follows the link to the record form and chooses to keep editing the unsaved form
+- **THEN** the dialog stays open
+- **AND** closing the dialog reloads the content area
+
 #### Scenario: Opened from the record form
 - **GIVEN** the user edits A in W and Y of the version is in conflict
 - **WHEN** the user opens the resolve dialog with the control of Y
