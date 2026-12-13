@@ -85,6 +85,9 @@ final class ConflictingVersionsTest extends FunctionalTestCase
         return $keys;
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     */
     private function process(BackendUserAuthentication $user, array $data): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

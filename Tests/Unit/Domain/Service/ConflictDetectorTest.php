@@ -19,6 +19,8 @@ final class ConflictDetectorTest extends UnitTestCase
      * Rows: version values, live values, recorded changes (field => original,
      * null = unknown), expected changes, expected conflicts, expected
      * unverifiable. Field Y and Z are plain fields, C holds categories.
+     *
+     * @return iterable<string, list<mixed>>
      */
     public static function scenarios(): iterable
     {

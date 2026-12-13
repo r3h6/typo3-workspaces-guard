@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace R3H6\WorkspacesGuard\Hook;
 
 use R3H6\WorkspacesGuard\Domain\Service\VersionStateService;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\MathUtility;
-use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 /**
  * Keeps the conflict state current when records are saved: a save in a
@@ -34,6 +34,9 @@ final class DataHandlerHook
         private readonly TcaSchemaFactory $tcaSchemaFactory,
     ) {}
 
+    /**
+     * @param array<string, mixed> $incomingFieldArray
+     */
     public function processDatamap_preProcessFieldArray(array &$incomingFieldArray, string $table, int|string $id, DataHandler $dataHandler): void
     {
         if (!MathUtility::canBeInterpretedAsInteger($id) || !$this->isWorkspaceAware($table)) {
@@ -43,7 +46,7 @@ final class DataHandlerHook
         if ($record === null) {
             return;
         }
-        $workspace = (int)$dataHandler->BE_USER->workspace;
+        $workspace = $dataHandler->BE_USER->workspace;
         if ($workspace === 0) {
             if ((int)$record['t3ver_wsid'] === 0) {
                 $this->savedLiveRecords[$table][(int)$record['uid']] = true;

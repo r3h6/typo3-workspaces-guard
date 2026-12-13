@@ -31,7 +31,7 @@ final readonly class ConflictingVersions
      */
     public function findFor(BackendUserAuthentication $user): array
     {
-        $workspaceId = (int)$user->workspace;
+        $workspaceId = $user->workspace;
         if ($workspaceId === 0 || $user->checkWorkspace($workspaceId) === false) {
             return [];
         }

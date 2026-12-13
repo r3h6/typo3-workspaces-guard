@@ -70,6 +70,7 @@ function sanitize(html) {
  * characters and whitespace in a scheme, so they are dropped first.
  */
 function isAllowedUrl(url, schemes) {
+  // eslint-disable-next-line no-control-regex -- dropping control characters is the point
   const scheme = url.replace(/[\u0000-\u0020]/g, '').match(/^([^/?#]*?):/)?.[1].toLowerCase();
   return scheme === undefined || schemes.includes(scheme);
 }

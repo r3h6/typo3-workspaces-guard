@@ -1,14 +1,26 @@
 {
     "name": "r3h6/workspaces-guard",
-    "type": "typo3-cms-extension",
     "description": "Workspaces Guard: keeps live changes when publishing workspace versions and blocks conflicting publishes",
     "license": "GPL-2.0-or-later",
+    "type": "typo3-cms-extension",
     "require": {
         "php": "^8.2",
         "typo3/cms-core": "^13.4",
         "typo3/cms-workspaces": "^13.4"
     },
     "require-dev": {
+        "brianium/paratest": "^7.8.5",
+        "ergebnis/composer-normalize": "^2.59",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "icanhazstring/composer-unused": "^0.8.11 || ^0.9",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-phpunit": "^2.1",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "rector/rector": "^2.9",
+        "saschaegerer/phpstan-typo3": "^3.0",
+        "ssch/typo3-rector": "^3.18",
+        "symfony/translation": "^7.2 || ^8.0",
         "typo3/cms-backend": "^13.4",
         "typo3/cms-extbase": "^13.4",
         "typo3/cms-filelist": "^13.4",
@@ -17,7 +29,8 @@
         "typo3/cms-install": "^13.4",
         "typo3/cms-rte-ckeditor": "^13.4",
         "typo3/cms-scheduler": "^13.4",
-        "typo3/testing-framework": "^9"
+        "typo3/coding-standards": "^0.9.0",
+        "typo3/testing-framework": "^9.0.1"
     },
     "autoload": {
         "psr-4": {
@@ -31,6 +44,8 @@
     },
     "config": {
         "allow-plugins": {
+            "ergebnis/composer-normalize": true,
+            "phpstan/extension-installer": true,
             "typo3/class-alias-loader": true,
             "typo3/cms-composer-installers": true
         },
@@ -47,5 +62,58 @@
             "extension-key": "workspaces_guard",
             "web-dir": ".Build/public"
         }
+    },
+    "scripts": {
+        "check": [
+            "@check:composer:normalize",
+            "@check:composer:psr",
+            "@check:composer:unused",
+            "@check:php:cs",
+            "@check:php:rector",
+            "@check:php:stan",
+            "@check:xliff",
+            "@check:yaml",
+            "@check:js"
+        ],
+        "check:composer:normalize": "@composer normalize --dry-run",
+        "check:composer:psr": "@composer dump-autoload --optimize --strict-psr --dry-run",
+        "check:composer:unused": "composer-unused --configuration=Build/composer-unused.php",
+        "check:js": [
+            "npm ci --no-audit --no-fund",
+            "npx --no-install eslint Resources/Public/JavaScript"
+        ],
+        "check:php:cs": "php-cs-fixer check --config=Build/php-cs-fixer.php --diff",
+        "check:php:rector": "rector process --config=Build/rector.php --dry-run",
+        "check:php:stan": "phpstan analyse --configuration=Build/phpstan.neon --no-progress",
+        "check:xliff": "@php Build/lint.php lint:xliff Resources/Private/Language/",
+        "check:yaml": "@php Build/lint.php lint:yaml Configuration/ .github/",
+        "fix": [
+            "@fix:composer:normalize",
+            "@fix:php:rector",
+            "@fix:php:cs"
+        ],
+        "fix:composer:normalize": "@composer normalize",
+        "fix:php:cs": "php-cs-fixer fix --config=Build/php-cs-fixer.php",
+        "fix:php:rector": "rector process --config=Build/rector.php",
+        "test:functional": "paratest -c Build/FunctionalTests.xml",
+        "test:unit": "phpunit -c Build/UnitTests.xml"
+    },
+    "scripts-descriptions": {
+        "check": "Runs all read-only checks.",
+        "check:composer:normalize": "Checks that composer.json is normalized.",
+        "check:composer:psr": "Checks that all classes follow PSR-4 autoloading.",
+        "check:composer:unused": "Checks for unused Composer dependencies.",
+        "check:js": "Lints the JavaScript modules with ESLint.",
+        "check:php:cs": "Checks the PHP code style with php-cs-fixer.",
+        "check:php:rector": "Lists the changes Rector would make.",
+        "check:php:stan": "Analyses the PHP code with PHPStan.",
+        "check:xliff": "Lints the XLIFF language files.",
+        "check:yaml": "Lints the YAML files.",
+        "fix": "Runs all fixers.",
+        "fix:composer:normalize": "Normalizes composer.json.",
+        "fix:php:cs": "Fixes the PHP code style with php-cs-fixer.",
+        "fix:php:rector": "Applies the Rector rules.",
+        "test:functional": "Runs the functional tests in parallel.",
+        "test:unit": "Runs the unit tests."
     }
 }

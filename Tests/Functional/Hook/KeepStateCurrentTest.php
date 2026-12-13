@@ -71,6 +71,10 @@ final class KeepStateCurrentTest extends FunctionalTestCase
         self::assertSame('Intro', $this->state($version)->changed['header'] ?? 'missing', 'original survives deleting the history of the version');
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     * @param array<string, array<int|string, array<string, mixed>>> $commands
+     */
     private function process(array $data, array $commands = []): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

@@ -48,6 +48,9 @@ final class ResolveConflictsItemProviderTest extends FunctionalTestCase
         return $provider->canHandle() && array_key_exists('workspacesguardResolve', $provider->addItems([]));
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     */
     private function process(BackendUserAuthentication $user, array $data): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

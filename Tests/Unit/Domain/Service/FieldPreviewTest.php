@@ -22,6 +22,8 @@ final class FieldPreviewTest extends UnitTestCase
     /**
      * Rows: original, workspace, live, expected workspace HTML, expected
      * live HTML.
+     *
+     * @return iterable<string, array{string, string, string, string, string}>
      */
     public static function sides(): iterable
     {
@@ -147,6 +149,6 @@ final class FieldPreviewTest extends UnitTestCase
 
     private function fieldPreview(): FieldPreview
     {
-        return new FieldPreview(new TextTokenizer(), new SanitizerBuilderFactory([]), $this->createStub(TcaSchemaFactory::class), new ListMerge());
+        return new FieldPreview(new TextTokenizer(), new SanitizerBuilderFactory([]), self::createStub(TcaSchemaFactory::class), new ListMerge());
     }
 }

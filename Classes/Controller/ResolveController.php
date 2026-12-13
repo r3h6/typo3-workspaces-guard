@@ -7,8 +7,8 @@ namespace R3H6\WorkspacesGuard\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
-use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
+use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Service\AccessDeniedException;
 use R3H6\WorkspacesGuard\Domain\Service\ConflictResolver;
 use R3H6\WorkspacesGuard\Domain\Service\FieldPreview;
@@ -101,7 +101,7 @@ final readonly class ResolveController
             $this->conflictResolver->resolve($table, $versionUid, $decisions, $this->getBackendUser());
             $view->addFlashMessage($this->translate('dialog.resolved'), '', ContextualFeedbackSeverity::OK);
             return true;
-        } catch (AccessDeniedException | \InvalidArgumentException | \RuntimeException $exception) {
+        } catch (AccessDeniedException|\InvalidArgumentException|\RuntimeException $exception) {
             $view->addFlashMessage($exception->getMessage(), $this->translate('dialog.notResolved'), ContextualFeedbackSeverity::ERROR);
             return false;
         }
@@ -123,7 +123,7 @@ final readonly class ResolveController
         if ((int)$record['t3ver_oid'] > 0) {
             return (int)$record['uid'];
         }
-        $version = BackendUtility::getWorkspaceVersionOfRecord((int)$this->getBackendUser()->workspace, $table, $uid, 'uid');
+        $version = BackendUtility::getWorkspaceVersionOfRecord($this->getBackendUser()->workspace, $table, $uid, 'uid');
         return $version === false ? null : (int)$version['uid'];
     }
 

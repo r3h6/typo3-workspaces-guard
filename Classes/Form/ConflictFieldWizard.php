@@ -25,6 +25,9 @@ final class ConflictFieldWizard extends AbstractNode
         private readonly IconFactory $iconFactory,
     ) {}
 
+    /**
+     * @return array<string, mixed>
+     */
     public function render(): array
     {
         $result = $this->initializeResultArray();

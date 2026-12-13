@@ -1,0 +1,16 @@
+parameters:
+  # Level 6 from the trial run: max reported 353 findings, mostly mixed
+  # values read from database rows and TCA arrays.
+  level: 6
+  tmpDir: ../.Build/.phpstan.cache
+  paths:
+    - ../Classes
+    - ../Configuration
+    - ../Tests
+  strictRules:
+    # `$a ?: $b` is idiomatic for falling back on empty values, e.g. a
+    # live uid from t3ver_oid or uid.
+    disallowedShortTernary: false
+  typo3:
+    requestGetAttributeMapping:
+      route: TYPO3\CMS\Backend\Routing\Route|null

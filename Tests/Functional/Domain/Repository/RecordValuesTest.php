@@ -56,6 +56,10 @@ final class RecordValuesTest extends FunctionalTestCase
         self::assertSame('2', $recordValues->of('tt_content', $versionUid, $fields)['categories'], 'version categories unchanged by live');
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     * @param array<string, array<int|string, array<string, mixed>>> $commands
+     */
     private function process(array $data, array $commands = []): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

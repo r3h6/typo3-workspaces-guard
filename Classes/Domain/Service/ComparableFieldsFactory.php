@@ -6,12 +6,12 @@ namespace R3H6\WorkspacesGuard\Domain\Service;
 
 use R3H6\WorkspacesGuard\Domain\Model\ComparableFields;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\Field\FieldTypeInterface;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\DataHandling\TableColumnType;
 
 final readonly class ComparableFieldsFactory
 {

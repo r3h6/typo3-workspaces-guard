@@ -11,6 +11,9 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class TextTokenizerTest extends UnitTestCase
 {
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
     public static function texts(): iterable
     {
         yield 'empty text' => ['', []];
@@ -29,6 +32,9 @@ final class TextTokenizerTest extends UnitTestCase
         ];
     }
 
+    /**
+     * @param list<string> $expectedTokens
+     */
     #[Test]
     #[DataProvider('texts')]
     public function splitsTextIntoTokensThatJoinToTheInput(string $text, array $expectedTokens): void

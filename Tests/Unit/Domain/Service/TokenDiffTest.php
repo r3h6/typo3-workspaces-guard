@@ -13,6 +13,8 @@ final class TokenDiffTest extends UnitTestCase
 {
     /**
      * Rows: tokens a, tokens b, edit limit, expected matches.
+     *
+     * @return iterable<string, array{list<string>, list<string>, int, list<array{int, int}>}>
      */
     public static function tokenLists(): iterable
     {
@@ -26,6 +28,11 @@ final class TokenDiffTest extends UnitTestCase
         yield 'middle exceeds the edit limit' => [['p', 'a', 'c', 'd', 's'], ['p', 'b', 'c', 'e', 's'], 2, [[0, 0], [4, 4]]];
     }
 
+    /**
+     * @param list<string> $a
+     * @param list<string> $b
+     * @param list<array{int, int}> $expectedMatches
+     */
     #[Test]
     #[DataProvider('tokenLists')]
     public function findsTheCommonTokens(array $a, array $b, int $editLimit, array $expectedMatches): void

@@ -98,6 +98,10 @@ final class PublishSummaryControllerTest extends FunctionalTestCase
         return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     * @param array<string, array<int|string, array<string, mixed>>> $commands
+     */
     private function process(array $data, array $commands = []): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

@@ -18,7 +18,7 @@ final readonly class PublishSummary
     private const LISTED_PER_GROUP = 10;
 
     /**
-     * @var array<self::*, non-empty-list<PublishOutcome>>
+     * @var array<self::NOT_PUBLISHED|self::PUBLISHED_*, non-empty-list<PublishOutcome>>
      */
     public array $groups;
 
@@ -45,7 +45,7 @@ final readonly class PublishSummary
     }
 
     /**
-     * @param self::* $group
+     * @param self::NOT_PUBLISHED|self::PUBLISHED_* $group
      * @return list<PublishOutcome>
      */
     public function listed(string $group): array
@@ -54,7 +54,7 @@ final readonly class PublishSummary
     }
 
     /**
-     * @param self::* $group
+     * @param self::NOT_PUBLISHED|self::PUBLISHED_* $group
      */
     public function unlisted(string $group): int
     {
@@ -62,7 +62,7 @@ final readonly class PublishSummary
     }
 
     /**
-     * @param self::* $group
+     * @param self::NOT_PUBLISHED|self::PUBLISHED_* $group
      * @return list<string>
      */
     public function workspaces(string $group): array
@@ -71,7 +71,7 @@ final readonly class PublishSummary
     }
 
     /**
-     * @return self::*
+     * @return self::NOT_PUBLISHED|self::PUBLISHED_*
      */
     private static function groupOf(PublishOutcome $outcome): string
     {

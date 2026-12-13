@@ -16,6 +16,8 @@ final class ListMergeTest extends UnitTestCase
      * Rows: original (null = unknown), workspace, live, expected chunks as
      * [kind, workspace item, live item], expected merged list (null while
      * a conflict is undecided).
+     *
+     * @return iterable<string, array{string|null, string, string, list<array{string, string, string}>, string|null}>
      */
     public static function merges(): iterable
     {
@@ -56,6 +58,9 @@ final class ListMergeTest extends UnitTestCase
         ];
     }
 
+    /**
+     * @param list<array{string, string, string}> $expectedChunks
+     */
     #[Test]
     #[DataProvider('merges')]
     public function mergesItemByItem(?string $original, string $workspace, string $live, array $expectedChunks, ?string $expectedText): void

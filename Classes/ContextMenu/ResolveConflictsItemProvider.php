@@ -19,6 +19,9 @@ use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 #[Autoconfigure(public: true, shared: false)]
 final class ResolveConflictsItemProvider extends AbstractProvider
 {
+    /**
+     * @var array<mixed>
+     */
     protected $itemsConfiguration = [
         'workspacesguardResolve' => [
             'type' => 'item',
@@ -45,7 +48,7 @@ final class ResolveConflictsItemProvider extends AbstractProvider
 
     public function canHandle(): bool
     {
-        $workspace = (int)$this->backendUser->workspace;
+        $workspace = $this->backendUser->workspace;
         if ($workspace === 0 || !$this->tcaSchemaFactory->has($this->table) || !$this->tcaSchemaFactory->get($this->table)->isWorkspaceAware()) {
             return false;
         }
@@ -58,6 +61,10 @@ final class ResolveConflictsItemProvider extends AbstractProvider
         return $this->version !== null;
     }
 
+    /**
+     * @param array<mixed> $items
+     * @return array<mixed>
+     */
     public function addItems(array $items): array
     {
         $this->initDisabledItems();
@@ -69,6 +76,9 @@ final class ResolveConflictsItemProvider extends AbstractProvider
         return $this->version !== null && !in_array($itemName, $this->disabledItems, true);
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function getAdditionalAttributes(string $itemName): array
     {
         return [

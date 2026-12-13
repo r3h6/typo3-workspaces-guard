@@ -31,7 +31,7 @@ final readonly class PublishGuardHook
             foreach ($commands as $liveUid => $command) {
                 $version = $command['version'] ?? [];
                 if (in_array($version['action'] ?? '', self::PUBLISH_ACTIONS, true)) {
-                    $publications[] = new Publication((string)$table, (int)$liveUid, (int)$version['swapWith']);
+                    $publications[] = new Publication($table, (int)$liveUid, (int)$version['swapWith']);
                 }
             }
         }

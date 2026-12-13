@@ -108,7 +108,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         $section = $this->fieldSections((string)$this->dispatch(['table' => 'tt_content', 'uid' => $richTextVersion])->getBody())['bodytext'];
         self::assertSame(3, substr_count($section, '<iframe class="workspacesguard-preview" sandbox=""'), 'rich-text field bodytext of CType text renders three frames with an empty sandbox');
         preg_match_all('/srcdoc="([^"]*)"/', $section, $matches);
-        $frames = array_map(static fn(string $srcdoc): string => html_entity_decode($srcdoc), $matches[1]);
+        $frames = array_map(html_entity_decode(...), $matches[1]);
         self::assertCount(3, $frames, 'rich-text field bodytext: workspace, result and live frame have a document');
         foreach (['onerror', '<script'] as $unsafe) {
             self::assertStringNotContainsString($unsafe, implode('', $frames), 'sanitized frames of bodytext contain no ' . $unsafe);
@@ -155,7 +155,7 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertSame('WS header Live header', $row['header'], 'posted merge result writes the merged value');
         self::assertSame(2, (int)$row['header_layout'], 'posted take live writes the live value');
         $categories = $this->get(ConnectionPool::class)->getConnectionForTable('sys_category_record_mm')->select(['uid_local'], 'sys_category_record_mm', ['uid_foreign' => $version, 'tablenames' => 'tt_content', 'fieldname' => 'categories'], [], ['sorting_foreign' => 'ASC'])->fetchFirstColumn();
-        self::assertSame([1, 2], array_map('intval', $categories), 'posted merge result of list field categories writes its order');
+        self::assertSame([1, 2], array_map(intval(...), $categories), 'posted merge result of list field categories writes its order');
 
         $admin->setWorkspace(0);
         $this->process($admin, ['tt_content' => [10 => ['subheader' => 'Livesub2']]]);
@@ -231,6 +231,9 @@ final class ResolveControllerTest extends FunctionalTestCase
         return $response;
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     */
     private function process(BackendUserAuthentication $user, array $data): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

@@ -64,7 +64,7 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertSame(FieldKind::SingleLineText, $kinds['header'], 'input field header of CType textpic is single-line text');
         self::assertSame(FieldKind::RichText, $kinds['bodytext'], 'bodytext of CType textpic is rich text through columnsOverrides');
         self::assertSame(FieldKind::Value, $kinds['header_link'], 'link field header_link is a value');
-        self::assertSame('WS text 2', implode('', array_map(static fn(MergeChunk $chunk): ?string => $chunk->result, $merges['bodytext']?->chunks ?? [])), 'text field bodytext: merge takes the workspace and the live change');
+        self::assertSame('WS text 2', implode('', array_map(static fn(MergeChunk $chunk): ?string => $chunk->result, $merges['bodytext']->chunks ?? [])), 'text field bodytext: merge takes the workspace and the live change');
         self::assertTrue($merges['header']?->hasConflicts(), 'input field header: merge has a conflict chunk');
         self::assertNull($merges['header_link'], 'link field header_link: no merge');
         self::assertNull($merges['subheader'], 'input field subheader with Latin-1 bytes, not valid UTF-8: no merge');
@@ -236,6 +236,9 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertEquals($stateBefore, $this->state($version), $case . ': state of tt_content:' . $version . ' is unchanged');
     }
 
+    /**
+     * @param array<string, array<int, array<string, mixed>>> $data
+     */
     private function inLive(array $data): void
     {
         $workspace = $this->user->workspace;
@@ -244,6 +247,10 @@ final class ConflictResolverTest extends FunctionalTestCase
         $this->user->setWorkspace($workspace);
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     * @param array<string, array<int|string, array<string, mixed>>> $commands
+     */
     private function process(array $data, array $commands = []): void
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

@@ -233,6 +233,11 @@ final class PublishGuardTest extends FunctionalTestCase
         return $outcomes;
     }
 
+    /**
+     * @template T of array
+     * @param T $array
+     * @return T
+     */
     private function sorted(array $array): array
     {
         ksort($array);
@@ -284,6 +289,9 @@ final class PublishGuardTest extends FunctionalTestCase
         return $dataHandler;
     }
 
+    /**
+     * @param array<string, array<int, array<string, mixed>>> $data
+     */
     private function inLive(array $data): void
     {
         $workspace = $this->user->workspace;
@@ -298,6 +306,10 @@ final class PublishGuardTest extends FunctionalTestCase
         return $this->process([], [$table => [$liveUid => ['version' => ['action' => 'publish', 'swapWith' => $this->versionUid($workspace, $table, $liveUid)]]]]);
     }
 
+    /**
+     * @param array<string, array<int|string, array<string, mixed>>> $data
+     * @param array<string, array<int|string, array<string, mixed>>> $commands
+     */
     private function process(array $data, array $commands = []): DataHandler
     {
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

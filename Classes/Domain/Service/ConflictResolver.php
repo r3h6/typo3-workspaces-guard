@@ -8,8 +8,8 @@ use R3H6\WorkspacesGuard\Domain\Model\AccessProblem;
 use R3H6\WorkspacesGuard\Domain\Model\FieldDecision;
 use R3H6\WorkspacesGuard\Domain\Model\FieldKind;
 use R3H6\WorkspacesGuard\Domain\Model\MergeResult;
-use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\Resolution;
+use R3H6\WorkspacesGuard\Domain\Model\ResolvableField;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
 use R3H6\WorkspacesGuard\Domain\Repository\RecordValues;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -52,7 +52,7 @@ final readonly class ConflictResolver
     {
         $state = $this->versionStateService->recompute($table, $versionUid);
         if ($state === null || !$state->unverifiable) {
-            return $state?->conflicts ?? [];
+            return $state->conflicts ?? [];
         }
         $fields = $this->comparableFieldsFactory->forTable($table);
         $versionValues = $this->recordValues->of($table, $versionUid, $fields);
@@ -158,7 +158,7 @@ final readonly class ConflictResolver
     public function accessProblem(string $table, int $versionUid, BackendUserAuthentication $user): ?AccessProblem
     {
         $version = BackendUtility::getRecord($table, $versionUid, '*', '', false);
-        if ($version === null || (int)$user->workspace !== (int)$version['t3ver_wsid']) {
+        if ($version === null || $user->workspace !== (int)$version['t3ver_wsid']) {
             return AccessProblem::OtherWorkspace;
         }
         $page = $table === 'pages' ? $version : BackendUtility::getRecord('pages', (int)$version['pid']);

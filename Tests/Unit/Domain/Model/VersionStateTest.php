@@ -11,6 +11,9 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class VersionStateTest extends UnitTestCase
 {
+    /**
+     * @return iterable<string, array{VersionState}>
+     */
     public static function states(): iterable
     {
         yield 'changed fields with conflicts' => [new VersionState(['header' => 'Intro', 'bodytext' => 'Text'], ['header'], false, 1764500000)];

@@ -1,5 +1,7 @@
 # Workspaces Guard
 
+[![CI](https://github.com/r3h6/typo3-workspaces-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/r3h6/typo3-workspaces-guard/actions/workflows/ci.yml)
+
 Publishing a workspace version in TYPO3 copies the whole workspace row over
 the live record. Every live change made after the version was created is
 reverted silently, including fields the workspace never touched.
@@ -168,3 +170,17 @@ access to the record. Otherwise the dialog is read-only and tells you why.
   default, so run the recompute command right after installing.
 - Removing an inline child only with a delete command, without saving its
   parent, is not recorded as a change of the parent's relation field.
+
+## Development
+
+Run the tools through Composer; CI runs the same scripts.
+
+```bash
+composer check            # all read-only checks: style, PHPStan, Rector, Composer, XLIFF, YAML, ESLint
+composer fix              # normalize composer.json, apply Rector, fix the code style
+composer test:unit        # unit tests
+composer test:functional  # functional tests, in parallel on SQLite
+```
+
+`composer run-script --list` shows the single `check:*` and `fix:*`
+scripts. `check:js` needs Node.js and installs ESLint with `npm ci`.

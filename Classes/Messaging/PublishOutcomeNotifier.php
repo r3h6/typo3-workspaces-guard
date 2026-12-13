@@ -52,8 +52,8 @@ final readonly class PublishOutcomeNotifier
     private function blocked(BlockedPublication $blocked, BackendUserAuthentication $user, LanguageService $languageService): PublishOutcome
     {
         $publication = $blocked->publication;
-        $fields = $blocked->state?->conflicts ?? [];
-        $unverifiable = $blocked->state?->unverifiable ?? false;
+        $fields = $blocked->state->conflicts ?? [];
+        $unverifiable = $blocked->state->unverifiable ?? false;
         $outcome = new PublishOutcome(
             PublishOutcome::BLOCKED,
             $publication->key(),
