@@ -203,6 +203,14 @@ final class ConflictResolverTest extends FunctionalTestCase
         self::assertSame(AccessProblem::OtherWorkspace, $resolver->accessProblem('tt_content', $version, $editor), 'editor in workspace 2 must switch to workspace 1');
         $this->assertResolveDenied($resolver, $version, $editor, 'editor in workspace 2');
 
+        $this->process(['tt_content' => [13 => ['subheader' => 'WS sub 13']]]);
+        $hiddenFieldVersion = $this->versionUid(1, 13);
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_history')->delete('sys_history', ['recuid' => $hiddenFieldVersion, 'tablename' => 'tt_content']);
+        $connection->update('tt_content', [VersionStateRepository::COLUMN => null], ['uid' => $hiddenFieldVersion]);
+        $this->get(VersionStateService::class)->recompute('tt_content', $hiddenFieldVersion);
+        $editor->setWorkspace(1);
+        self::assertSame(AccessProblem::NoFieldAccess, $resolver->accessProblem('tt_content', $hiddenFieldVersion, $editor), 'editor cannot resolve unverifiable tt_content:13 that differs in the exclude field subheader');
+
         $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 1], ['uid' => 1]);
         $editor->setWorkspace(1);
         self::assertSame(AccessProblem::NoEditAccess, $resolver->accessProblem('tt_content', $version, $editor), 'editor without content edit permission on page 1');

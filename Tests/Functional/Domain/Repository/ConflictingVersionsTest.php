@@ -54,6 +54,11 @@ final class ConflictingVersionsTest extends FunctionalTestCase
         self::assertSame([], $this->keys($repository->findFor($editor)), 'editor in workspace 1 without access to tt_content');
         $groups->update('be_groups', ['tables_select' => 'pages,tt_content,sys_file_reference,sys_category', 'tables_modify' => 'pages,tt_content,sys_file_reference'], ['uid' => 1]);
 
+        $groups->update('be_groups', ['allowed_languages' => '1'], ['uid' => 1]);
+        $editor = $this->enterWorkspace(2, 1);
+        self::assertSame([], $this->keys($repository->findFor($editor)), 'editor in workspace 1 without access to the default language');
+        $groups->update('be_groups', ['allowed_languages' => ''], ['uid' => 1]);
+
         $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 0], ['uid' => 1]);
         $editor = $this->enterWorkspace(2, 1);
         self::assertSame([], $this->keys($repository->findFor($editor)), 'editor in workspace 1 who cannot see page 1');

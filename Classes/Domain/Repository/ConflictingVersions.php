@@ -41,11 +41,7 @@ final readonly class ConflictingVersions
             if (!$schema->isWorkspaceAware()) {
                 continue;
             }
-            foreach ($this->blockedVersions($schema->getName(), [$workspaceId]) as $version) {
-                if ($this->versionReadAccess->maySee($user, $version->table, $version->workspaceId, $version->pageId)) {
-                    $versions[] = $version;
-                }
-            }
+            array_push($versions, ...$this->blockedVersions($schema->getName(), [$workspaceId], null, $user));
         }
         return $versions;
     }
@@ -63,14 +59,15 @@ final readonly class ConflictingVersions
 
     /**
      * @param list<int> $workspaceIds
+     * @param BackendUserAuthentication|null $user only versions this user may see, if given
      * @return list<ConflictingVersion>
      */
-    private function blockedVersions(string $table, array $workspaceIds, ?int $liveUid = null): array
+    private function blockedVersions(string $table, array $workspaceIds, ?int $liveUid = null, ?BackendUserAuthentication $user = null): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()->removeAll();
         $queryBuilder
-            ->select('uid', 'pid', 't3ver_oid', 't3ver_wsid', VersionStateRepository::COLUMN)
+            ->select('uid', VersionStateRepository::COLUMN, ...$this->versionReadAccess->fieldsToCheck($table))
             ->from($table)
             ->where(
                 $queryBuilder->expr()->isNotNull(VersionStateRepository::COLUMN),
@@ -88,7 +85,7 @@ final readonly class ConflictingVersions
         $versions = [];
         foreach ($queryBuilder->executeQuery()->iterateAssociative() as $row) {
             $state = VersionState::fromArray(json_decode((string)$row[VersionStateRepository::COLUMN], true, 512, JSON_THROW_ON_ERROR));
-            if ($state->isBlocked()) {
+            if ($state->isBlocked() && ($user === null || $this->versionReadAccess->maySeeVersion($user, $table, $row))) {
                 $pageId = $table === 'pages' ? (int)$row['t3ver_oid'] : (int)$row['pid'];
                 $versions[] = new ConflictingVersion($table, (int)$row['t3ver_oid'], (int)$row['uid'], (int)$row['t3ver_wsid'], $pageId, $state);
             }

@@ -57,11 +57,13 @@ final readonly class ResolveController
             && $this->resolve($table, $versionUid, (array)($request->getParsedBody() ?? []), $view);
 
         $onlyField = (string)($request->getQueryParams()['field'] ?? '');
+        $user = $this->getBackendUser();
         $fields = array_values(array_filter(
             $this->conflictResolver->resolvableFields($table, $versionUid),
-            static fn(ResolvableField $field): bool => $onlyField === '' || $field->field === $onlyField
+            fn(ResolvableField $field): bool => ($onlyField === '' || $field->field === $onlyField)
+                && $this->versionReadAccess->mayReadField($user, $table, $field->field)
         ));
-        $accessProblem = $this->conflictResolver->accessProblem($table, $versionUid, $this->getBackendUser());
+        $accessProblem = $this->conflictResolver->accessProblem($table, $versionUid, $user);
         $version = BackendUtility::getRecord($table, $versionUid, '*', '', false) ?? [];
         $view->assignMultiple([
             'table' => $table,
@@ -129,7 +131,7 @@ final readonly class ResolveController
 
     private function mayRead(string $table, int $versionUid): bool
     {
-        $version = BackendUtility::getRecord($table, $versionUid, 'pid,t3ver_oid,t3ver_wsid', '', false);
+        $version = BackendUtility::getRecord($table, $versionUid, implode(',', $this->versionReadAccess->fieldsToCheck($table)), '', false);
         return $version !== null && $this->versionReadAccess->maySeeVersion($this->getBackendUser(), $table, $version);
     }
 

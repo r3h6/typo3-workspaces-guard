@@ -107,6 +107,9 @@
             <trans-unit id="dialog.readOnly.noEditAccess">
                 <source>You may not edit this record, so you cannot resolve its conflicts.</source>
             </trans-unit>
+            <trans-unit id="dialog.readOnly.noFieldAccess">
+                <source>This record differs from live in fields you may not edit, so you cannot resolve it.</source>
+            </trans-unit>
             <trans-unit id="dialog.resolved">
                 <source>The decisions were saved.</source>
             </trans-unit>

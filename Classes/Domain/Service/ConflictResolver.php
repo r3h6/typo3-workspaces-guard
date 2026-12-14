@@ -154,7 +154,9 @@ final readonly class ConflictResolver
 
     /**
      * Resolving needs the version's workspace as current workspace and edit
-     * access to the record; null means the user may resolve.
+     * access to the record. An unverifiable version needs a decision for
+     * every differing field, so access to all of them; null means the user
+     * may resolve.
      */
     public function accessProblem(string $table, int $versionUid, BackendUserAuthentication $user): ?AccessProblem
     {
@@ -169,7 +171,17 @@ final readonly class ConflictResolver
             && $page !== null
             && $user->isInWebMount($page) !== null
             && ($user->calcPerms($page) & $permission) === $permission;
-        return $mayEdit ? null : AccessProblem::NoEditAccess;
+        if (!$mayEdit) {
+            return AccessProblem::NoEditAccess;
+        }
+        if ($this->versionStateService->recompute($table, $versionUid)?->unverifiable) {
+            foreach ($this->fieldsToResolve($table, $versionUid) as $field) {
+                if (!$this->mayEditField($table, $field, $user)) {
+                    return AccessProblem::NoFieldAccess;
+                }
+            }
+        }
+        return null;
     }
 
     /**

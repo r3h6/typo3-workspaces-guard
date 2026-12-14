@@ -24,6 +24,9 @@
         <f:if condition="{accessProblem} == 'noEditAccess'">
             <f:be.infobox state="1"><f:translate key="{ll}dialog.readOnly.noEditAccess" /></f:be.infobox>
         </f:if>
+        <f:if condition="{accessProblem} == 'noFieldAccess'">
+            <f:be.infobox state="1"><f:translate key="{ll}dialog.readOnly.noFieldAccess" /></f:be.infobox>
+        </f:if>
 
         <f:if condition="{fields}">
             <f:then>

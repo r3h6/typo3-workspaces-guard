@@ -159,6 +159,9 @@ final class ResolveControllerTest extends FunctionalTestCase
 
         $admin->setWorkspace(0);
         $this->process($admin, ['tt_content' => [10 => ['subheader' => 'Livesub2']]]);
+        $connectionPool = $this->get(ConnectionPool::class);
+        $fieldAccess = 'tt_content:categories,tt_content:image,tt_content:subheader';
+        $connectionPool->getConnectionForTable('be_groups')->update('be_groups', ['non_exclude_fields' => $fieldAccess], ['uid' => 1]);
         $this->enterBackend(2, 2);
         $body = (string)$this->dispatch(['table' => 'tt_content', 'uid' => $version])->getBody();
         self::assertStringContainsString('Workspace one', $body, 'read-only dialog names the workspace to switch to');
@@ -166,8 +169,9 @@ final class ResolveControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('/record/edit', $body, 'read-only dialog does not link to the record form');
         self::assertStringContainsString('Livesub2', $body, 'read-only dialog shows the values to an editor who may read the version');
 
-        $connectionPool = $this->get(ConnectionPool::class);
         $denials = [
+            'editor without access to the exclude field subheader' => ['be_groups', ['non_exclude_fields' => 'tt_content:categories,tt_content:image'], ['non_exclude_fields' => $fieldAccess], 1],
+            'editor without access to the default language' => ['be_groups', ['allowed_languages' => '1'], ['allowed_languages' => ''], 1],
             'editor without access to workspace 1' => ['sys_workspace', ['members' => ''], ['members' => 'be_users_2'], 1],
             'editor without access to tt_content' => ['be_groups', ['tables_select' => 'pages', 'tables_modify' => 'pages'], ['tables_select' => 'pages,tt_content,sys_file_reference,sys_category', 'tables_modify' => 'pages,tt_content,sys_file_reference'], 1],
             'editor who cannot see page 1' => ['pages', ['perms_group' => 0], ['perms_group' => 31], 1],
