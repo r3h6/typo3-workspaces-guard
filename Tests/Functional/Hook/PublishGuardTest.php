@@ -193,6 +193,23 @@ final class PublishGuardTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function guardsVersionsCoreCreatesOrChangesWithoutSave(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Scenario.csv');
+        $this->user = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->user);
+        $this->user->setWorkspace(1);
+
+        // Inline child core versions together with its parent
+        $this->process(['tt_content' => [10 => ['header' => 'WS header']]]);
+        $this->inLive(['sys_file_reference' => [1 => ['title' => 'Live caption new']]]);
+        $this->publish(1, 'tt_content', 10);
+        self::assertSame([], $this->publishOutcomes(), 'inline child versioned by core with its parent blocks nothing');
+        self::assertSame('WS header', $this->row('tt_content', 10)['header'], 'inline child versioned by core: parent tt_content:10 is published');
+        self::assertSame('Live caption new', $this->row('sys_file_reference', 1)['title'], 'inline child versioned by core: live edit of sys_file_reference:1 survives the publish');
+    }
+
+    #[Test]
     public function publishingTheWholeWorkspaceProcessesEveryBatch(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Scenario.csv');

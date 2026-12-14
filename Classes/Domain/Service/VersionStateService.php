@@ -169,8 +169,10 @@ final readonly class VersionStateService
 
     /**
      * The recorded changes of the version; for a version without state they
-     * are taken from its history. Without complete history, or with relation fields
-     * that history cannot attribute, the changes are unknown.
+     * are taken from its history. A version with only its creation in the
+     * history, such as an inline child core versions with its parent, has no
+     * changes. Without complete history, or with relation fields that history
+     * cannot attribute, the changes are unknown.
      *
      * @param array<string, string|null> $versionValues
      * @param array<string, string|null> $liveValues
@@ -183,7 +185,7 @@ final readonly class VersionStateService
             return $state->changed;
         }
         $originals = $this->versionHistory->originals($table, $versionUid);
-        if ($originals === null || $originals === []) {
+        if ($originals === null) {
             return null;
         }
         $changed = [];
