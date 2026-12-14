@@ -211,6 +211,15 @@ final class ConflictResolverTest extends FunctionalTestCase
         $editor->setWorkspace(1);
         self::assertSame(AccessProblem::NoFieldAccess, $resolver->accessProblem('tt_content', $hiddenFieldVersion, $editor), 'editor cannot resolve unverifiable tt_content:13 that differs in the exclude field subheader');
 
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_category')->insert('sys_category', ['uid' => 3, 'pid' => 0, 'title' => 'Root category']);
+        $this->process(['sys_category' => [3 => ['title' => 'WS root category']]]);
+        $this->inLive(['sys_category' => [3 => ['title' => 'Live root category']]]);
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_groups')->update('be_groups', ['tables_modify' => 'pages,tt_content,sys_file_reference,sys_category'], ['uid' => 1]);
+        $editor = $this->setUpBackendUser(2);
+        $editor->setWorkspace(1);
+        $categoryVersion = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'sys_category', 3, 'uid')['uid'];
+        self::assertNull($resolver->accessProblem('sys_category', $categoryVersion, $editor), 'editor may resolve sys_category:3 on the root level, as sys_category ignores the root level restriction');
+
         $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_group' => 1], ['uid' => 1]);
         $editor->setWorkspace(1);
         self::assertSame(AccessProblem::NoEditAccess, $resolver->accessProblem('tt_content', $version, $editor), 'editor without content edit permission on page 1');

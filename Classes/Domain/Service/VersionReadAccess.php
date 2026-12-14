@@ -13,8 +13,9 @@ use TYPO3\CMS\Core\Type\Bitmask\Permission;
 /**
  * Whether a user may see a workspace version and its values: access to the
  * version's workspace, select access to the table, access to the record's
- * language and show access to the page the record is on. Exclude fields
- * need explicit access.
+ * language and show access to the page the record is on. Records on the
+ * root level need a table that ignores the root level restriction, as in
+ * DataHandler. Exclude fields need explicit access.
  */
 final readonly class VersionReadAccess
 {
@@ -34,6 +35,9 @@ final readonly class VersionReadAccess
         $schema = $this->tcaSchemaFactory->get($table);
         if ($schema->isLanguageAware() && !$user->checkLanguageAccess((int)$version[$this->languageField($table)])) {
             return false;
+        }
+        if ($table !== 'pages' && (int)$version['pid'] === 0) {
+            return $schema->getCapability(TcaSchemaCapability::RestrictionRootLevel)->shallIgnoreRootLevelRestriction();
         }
         $pageId = $table === 'pages' ? (int)$version['t3ver_oid'] : (int)$version['pid'];
         $page = BackendUtility::getRecord('pages', $pageId);

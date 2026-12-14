@@ -17,6 +17,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\TextFieldType;
 use TYPO3\CMS\Core\Schema\TcaSchema;
@@ -164,13 +165,9 @@ final readonly class ConflictResolver
         if ($version === null || $user->workspace !== (int)$version['t3ver_wsid']) {
             return AccessProblem::OtherWorkspace;
         }
-        $page = $table === 'pages' ? $version : BackendUtility::getRecord('pages', (int)$version['pid']);
-        $permission = $table === 'pages' ? Permission::PAGE_EDIT : Permission::CONTENT_EDIT;
         $mayEdit = $user->check('tables_modify', $table)
             && $this->mayEditRecord($table, $version, $user)
-            && $page !== null
-            && $user->isInWebMount($page) !== null
-            && ($user->calcPerms($page) & $permission) === $permission;
+            && $this->mayEditOnPage($table, $version, $user);
         if (!$mayEdit) {
             return AccessProblem::NoEditAccess;
         }
@@ -182,6 +179,27 @@ final readonly class ConflictResolver
             }
         }
         return null;
+    }
+
+    /**
+     * Edit permission on the record's page; on the root level the table must
+     * ignore the root level restriction, as in DataHandler.
+     *
+     * @param array<string, mixed> $version
+     */
+    private function mayEditOnPage(string $table, array $version, BackendUserAuthentication $user): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+        if ($table !== 'pages' && (int)$version['pid'] === 0) {
+            return $this->tcaSchemaFactory->get($table)->getCapability(TcaSchemaCapability::RestrictionRootLevel)->shallIgnoreRootLevelRestriction();
+        }
+        $page = $table === 'pages' ? $version : BackendUtility::getRecord('pages', (int)$version['pid']);
+        $permission = $table === 'pages' ? Permission::PAGE_EDIT : Permission::CONTENT_EDIT;
+        return $page !== null
+            && $user->isInWebMount($page) !== null
+            && ($user->calcPerms($page) & $permission) === $permission;
     }
 
     /**

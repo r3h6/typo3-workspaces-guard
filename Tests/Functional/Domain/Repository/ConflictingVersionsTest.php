@@ -69,6 +69,14 @@ final class ConflictingVersionsTest extends FunctionalTestCase
         $dataHandler->process_cmdmap();
         self::assertSame([], $dataHandler->errorLog, 'DataHandler errors deleting tt_content:11 in workspace 2');
         self::assertSame([], $this->keys($repository->findFor($admin)), 'conflicting version of tt_content:11 turned into a delete placeholder is not listed');
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_category')->insert('sys_category', ['uid' => 3, 'pid' => 0, 'title' => 'Root category']);
+        $admin->setWorkspace(1);
+        $this->process($admin, ['sys_category' => [3 => ['title' => 'WS root category']]]);
+        $admin->setWorkspace(0);
+        $this->process($admin, ['sys_category' => [3 => ['title' => 'Live root category']]]);
+        $editor = $this->enterWorkspace(2, 1);
+        self::assertSame(['1:sys_category:3'], $this->keys($repository->findFor($editor)), 'editor in workspace 1 who cannot see page 1 sees the conflicting version of sys_category:3 on the root level, as sys_category ignores the root level restriction');
     }
 
     private function enterWorkspace(int $userUid, int $workspace): BackendUserAuthentication
