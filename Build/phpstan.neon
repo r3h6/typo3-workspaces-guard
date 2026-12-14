@@ -14,3 +14,10 @@ parameters:
   typo3:
     requestGetAttributeMapping:
       route: TYPO3\CMS\Backend\Routing\Route|null
+  # The code supports TYPO3 13 and 14 and checks the running version
+  # before calling an API that exists in only one of them. Ignore the
+  # calls the installed version lacks; CI analyses both versions.
+  reportUnmatchedIgnoredErrors: false
+  ignoreErrors:
+    - '#^Call to an undefined method TYPO3\\CMS\\Core\\Authentication\\BackendUserAuthentication::(checkRecordEditAccess|recordEditAccessInternals)\(\)\.$#'
+    - '#^Method TYPO3\\CMS\\Backend\\Template\\Components\\ButtonBar::getButtons\(\) invoked with 1 parameter, 0 required\.$#'

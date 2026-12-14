@@ -12,6 +12,15 @@ concurrency:
 jobs:
   static:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dependencies: highest
+            composer-options: ''
+          - dependencies: typo3-13
+            composer-options: -W --with typo3/cms-core:^13.4
+    name: static (${{ matrix.dependencies }})
     steps:
       - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
@@ -27,9 +36,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/composer
-          key: composer-8.5-highest-${{ hashFiles('composer.json') }}
-          restore-keys: composer-8.5-highest-
-      - run: composer update --no-interaction --no-progress
+          key: composer-8.5-${{ matrix.dependencies }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-8.5-${{ matrix.dependencies }}-
+      - run: composer update --no-interaction --no-progress ${{ matrix.composer-options }}
       - run: npm ci --no-audit --no-fund
       - run: composer check
 

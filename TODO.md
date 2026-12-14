@@ -20,4 +20,3 @@ delete them when done or promoted into a planned change.
 - [ ] 2026-12-14 — PublishGuard writes live values into versions before core checks publish access and stage; harmless (values equal what publish keeps) but a write without publish rights. (from: fix review bugs)
 - [ ] 2026-12-14 — Core's version_swap passes raw rows to Connection::update(), so publishing a TCA type=json field on MySQL/MariaDB stores it JSON-encoded twice; report upstream. (from: fix review bugs, verified on MariaDB)
 - [ ] 2026-12-14 — Conflicts overview lists the labels of conflicting exclude fields the user may not access; filter them with VersionReadAccess::mayReadField(). (from: fix review bugs)
-- [ ] 2026-12-14 — composer check fails on main: Rector and PHPStan flag ButtonBar::getButtons() arguments and checkRecordEditAccess() (TYPO3 v14 compatibility code). (from: fix review bugs)
