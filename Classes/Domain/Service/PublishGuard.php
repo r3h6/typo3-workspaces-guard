@@ -49,11 +49,15 @@ final readonly class PublishGuard
             $key = $publication->key();
             $byKey[$key] = $publication;
             $published[$publication->table][] = $publication->liveUid;
-            $states[$key] = $this->versionStateService->recompute($publication->table, $publication->versionUid);
+            $version = $this->versioningFields($publication);
+            // Core refuses to publish a version over another live record.
+            $states[$key] = (int)$version['t3ver_oid'] === $publication->liveUid
+                ? $this->versionStateService->recompute($publication->table, $publication->versionUid)
+                : null;
             if (!$states[$key]?->isBlocked()) {
                 continue;
             }
-            $workspace = $this->workspaceOf($publication);
+            $workspace = (int)$version['t3ver_wsid'];
             $allowsConflicts[$workspace] ??= $this->allowsConflicts($workspace);
             if ($allowsConflicts[$workspace]) {
                 $overridden[] = new OverriddenPublication($publication, $states[$key]);
@@ -78,15 +82,19 @@ final readonly class PublishGuard
         return new PublishReport($blockedPublications, $overridden);
     }
 
-    private function workspaceOf(Publication $publication): int
+    /**
+     * @return array{t3ver_oid: int|string, t3ver_wsid: int|string}
+     */
+    private function versioningFields(Publication $publication): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($publication->table);
         $queryBuilder->getRestrictions()->removeAll();
-        return (int)$queryBuilder->select('t3ver_wsid')
+        $row = $queryBuilder->select('t3ver_oid', 't3ver_wsid')
             ->from($publication->table)
             ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($publication->versionUid, Connection::PARAM_INT)))
             ->executeQuery()
-            ->fetchOne();
+            ->fetchAssociative();
+        return $row === false ? ['t3ver_oid' => 0, 't3ver_wsid' => 0] : $row;
     }
 
     private function allowsConflicts(int $workspace): bool

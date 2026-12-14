@@ -221,6 +221,16 @@ final class PublishGuardTest extends FunctionalTestCase
         $this->inLive(['tt_content' => [13 => ['bodytext' => 'Live text 13']]]);
         $this->publish(1, 'tt_content', 13);
         self::assertSame('Live text 13', $this->row('tt_content', 13)['bodytext'], 'version created by a move: live edit of tt_content:13 survives the publish');
+
+        // A version published for another live record is not touched
+        $this->process(['tt_content' => [13 => ['header' => 'WS header 13']]]);
+        $otherVersion = $this->versionUid(1, 'tt_content', 13);
+        $otherVersionBefore = $this->row('tt_content', $otherVersion);
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['tt_content' => [10 => ['version' => ['action' => 'publish', 'swapWith' => $otherVersion]]]], $this->user);
+        $dataHandler->process_cmdmap();
+        self::assertNotSame([], $dataHandler->errorLog, 'core refuses to publish the version of tt_content:13 over tt_content:10');
+        self::assertSame($otherVersionBefore['bodytext'], $this->row('tt_content', $otherVersion)['bodytext'], 'version of tt_content:13 gets no values of tt_content:10');
     }
 
     #[Test]
