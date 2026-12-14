@@ -39,6 +39,10 @@ final class RecomputeCommandTest extends FunctionalTestCase
         self::assertStringContainsString('Conflicting versions: 2', $command->getDisplay(), 'live change by SQL and conflict in workspace 2');
         self::assertStringContainsString('Unverifiable versions: 2', $command->getDisplay(), 'all workspaces: two unverifiable versions');
         self::assertSame(['header'], $this->state(21)->conflicts, 'live changed by a direct database update');
+
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->delete('tt_content', ['uid' => 20]);
+        self::assertSame(Command::SUCCESS, $command->execute([]), 'recompute all workspaces after live record tt_content:20 of version 21 was deleted by SQL');
+        self::assertStringContainsString('Conflicting versions: 1', $command->getDisplay(), 'version 21 without live record is skipped, the conflict in workspace 2 is still found');
     }
 
     private function state(int $uid): ?VersionState

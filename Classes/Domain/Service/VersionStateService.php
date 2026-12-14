@@ -17,7 +17,8 @@ use TYPO3\CMS\Core\Versioning\VersionState as CoreVersionState;
 
 /**
  * Keeps the conflict state of workspace versions of existing live records
- * current. New records, delete placeholders and move pointers have no state.
+ * current. New records, delete placeholders, move pointers and versions
+ * whose live record is gone have no state.
  */
 final readonly class VersionStateService
 {
@@ -54,8 +55,8 @@ final readonly class VersionStateService
      */
     public function recordChanges(string $table, int $versionUid, array $before, array $writtenFields, bool $createdByWrite): ?VersionState
     {
-        $version = $this->versionRow($table, $versionUid);
-        if (!$this->isVersionOfExistingRecord($version)) {
+        $version = $this->versioningFields($table, $versionUid);
+        if (!$this->isVersionOfExistingRecord($table, $version)) {
             return null;
         }
         $fields = $this->comparableFieldsFactory->forTable($table);
@@ -81,8 +82,8 @@ final readonly class VersionStateService
      */
     public function rebase(string $table, int $versionUid, array $originals): ?VersionState
     {
-        $version = $this->versionRow($table, $versionUid);
-        if (!$this->isVersionOfExistingRecord($version)) {
+        $version = $this->versioningFields($table, $versionUid);
+        if (!$this->isVersionOfExistingRecord($table, $version)) {
             return null;
         }
         $fields = $this->comparableFieldsFactory->forTable($table);
@@ -99,8 +100,8 @@ final readonly class VersionStateService
      */
     public function recompute(string $table, int $versionUid): ?VersionState
     {
-        $version = $this->versionRow($table, $versionUid);
-        if (!$this->isVersionOfExistingRecord($version)) {
+        $version = $this->versioningFields($table, $versionUid);
+        if (!$this->isVersionOfExistingRecord($table, $version)) {
             return null;
         }
         $fields = $this->comparableFieldsFactory->forTable($table);
@@ -214,7 +215,7 @@ final readonly class VersionStateService
     /**
      * @return array<string, mixed>|null
      */
-    private function versionRow(string $table, int $uid): ?array
+    private function versioningFields(string $table, int $uid): ?array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()->removeAll();
@@ -230,11 +231,12 @@ final readonly class VersionStateService
     /**
      * @param array<string, mixed>|null $row
      */
-    private function isVersionOfExistingRecord(?array $row): bool
+    private function isVersionOfExistingRecord(string $table, ?array $row): bool
     {
         return $row !== null
             && (int)$row['t3ver_oid'] > 0
             && (int)$row['t3ver_wsid'] > 0
-            && CoreVersionState::tryFrom((int)$row['t3ver_state']) === CoreVersionState::DEFAULT_STATE;
+            && CoreVersionState::tryFrom((int)$row['t3ver_state']) === CoreVersionState::DEFAULT_STATE
+            && $this->versioningFields($table, (int)$row['t3ver_oid']) !== null;
     }
 }
