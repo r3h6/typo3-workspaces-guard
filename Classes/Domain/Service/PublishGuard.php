@@ -127,8 +127,17 @@ final readonly class PublishGuard
                 $liveValuesToKeep[$field] = $liveValues[$field];
             }
         }
-        if ($liveValuesToKeep !== []) {
-            $this->connectionPool->getConnectionForTable($table)->update($table, $liveValuesToKeep, ['uid' => $versionUid]);
+        if ($liveValuesToKeep === []) {
+            return;
         }
+        // The values are database strings already: Connection::update() would
+        // convert them again, and encode the value of a JSON column twice.
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
+        $queryBuilder->update($table)
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($versionUid, Connection::PARAM_INT)));
+        foreach ($liveValuesToKeep as $field => $value) {
+            $queryBuilder->set($field, $value);
+        }
+        $queryBuilder->executeStatement();
     }
 }
