@@ -6,6 +6,7 @@ namespace R3H6\WorkspacesGuard\Tests\Functional\Hook;
 
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
+use R3H6\WorkspacesGuard\Domain\Repository\ConflictingVersions;
 use R3H6\WorkspacesGuard\Domain\Repository\VersionStateRepository;
 use R3H6\WorkspacesGuard\Messaging\PublishOutcomeNotifier;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -207,6 +208,19 @@ final class PublishGuardTest extends FunctionalTestCase
         self::assertSame([], $this->publishOutcomes(), 'inline child versioned by core with its parent blocks nothing');
         self::assertSame('WS header', $this->row('tt_content', 10)['header'], 'inline child versioned by core: parent tt_content:10 is published');
         self::assertSame('Live caption new', $this->row('sys_file_reference', 1)['title'], 'inline child versioned by core: live edit of sys_file_reference:1 survives the publish');
+
+        // Moving a changed version keeps its conflict
+        $this->process(['tt_content' => [11 => ['header' => 'WS header 11']]]);
+        $this->inLive(['tt_content' => [11 => ['header' => 'Live header 11']]]);
+        $this->process([], ['tt_content' => [11 => ['move' => -13]]]);
+        self::assertNotNull($this->get(ConflictingVersions::class)->findOne('tt_content', 11, 1), 'moved conflicting version of tt_content:11 is listed');
+        $this->assertPublishBlocked(1, 'tt_content', 11, 'moved conflicting version');
+
+        // A version created by a move keeps live edits
+        $this->process([], ['tt_content' => [13 => ['move' => 1]]]);
+        $this->inLive(['tt_content' => [13 => ['bodytext' => 'Live text 13']]]);
+        $this->publish(1, 'tt_content', 13);
+        self::assertSame('Live text 13', $this->row('tt_content', 13)['bodytext'], 'version created by a move: live edit of tt_content:13 survives the publish');
     }
 
     #[Test]

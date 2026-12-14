@@ -17,11 +17,17 @@ use TYPO3\CMS\Core\Versioning\VersionState as CoreVersionState;
 
 /**
  * Keeps the conflict state of workspace versions of existing live records
- * current. New records, delete placeholders, move pointers and versions
- * whose live record is gone have no state.
+ * current, moved ones included. New records, delete placeholders and
+ * versions whose live record is gone have no state.
  */
 final readonly class VersionStateService
 {
+    /**
+     * Core turns a changed version into a move pointer when it is moved; the
+     * moved fields (pid, sorting) are no comparable fields.
+     */
+    public const VERSION_STATES = [CoreVersionState::DEFAULT_STATE, CoreVersionState::MOVE_POINTER];
+
     public function __construct(
         private ComparableFieldsFactory $comparableFieldsFactory,
         private RecordValues $recordValues,
@@ -130,10 +136,7 @@ final readonly class VersionStateService
             $queryBuilder
                 ->select('uid')
                 ->from($table)
-                ->where(
-                    $queryBuilder->expr()->gt('t3ver_oid', 0),
-                    $queryBuilder->expr()->eq('t3ver_state', $queryBuilder->createNamedParameter(CoreVersionState::DEFAULT_STATE->value, Connection::PARAM_INT))
-                );
+                ->where($queryBuilder->expr()->gt('t3ver_oid', 0));
             if ($workspaceId === null) {
                 $queryBuilder->andWhere($queryBuilder->expr()->gt('t3ver_wsid', 0));
             } else {
@@ -238,7 +241,7 @@ final readonly class VersionStateService
         return $row !== null
             && (int)$row['t3ver_oid'] > 0
             && (int)$row['t3ver_wsid'] > 0
-            && CoreVersionState::tryFrom((int)$row['t3ver_state']) === CoreVersionState::DEFAULT_STATE
+            && in_array(CoreVersionState::tryFrom((int)$row['t3ver_state']), self::VERSION_STATES, true)
             && $this->versioningFields($table, (int)$row['t3ver_oid']) !== null;
     }
 }

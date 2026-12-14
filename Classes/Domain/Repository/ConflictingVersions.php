@@ -7,6 +7,7 @@ namespace R3H6\WorkspacesGuard\Domain\Repository;
 use R3H6\WorkspacesGuard\Domain\Model\ConflictingVersion;
 use R3H6\WorkspacesGuard\Domain\Model\VersionState;
 use R3H6\WorkspacesGuard\Domain\Service\VersionReadAccess;
+use R3H6\WorkspacesGuard\Domain\Service\VersionStateService;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -75,7 +76,10 @@ final readonly class ConflictingVersions
                 $queryBuilder->expr()->isNotNull(VersionStateRepository::COLUMN),
                 $queryBuilder->expr()->gt('t3ver_oid', 0),
                 // Core turns a modified version into a delete placeholder without touching the state column.
-                $queryBuilder->expr()->eq('t3ver_state', $queryBuilder->createNamedParameter(CoreVersionState::DEFAULT_STATE->value, Connection::PARAM_INT)),
+                $queryBuilder->expr()->in('t3ver_state', $queryBuilder->createNamedParameter(
+                    array_map(static fn(CoreVersionState $state): int => $state->value, VersionStateService::VERSION_STATES),
+                    Connection::PARAM_INT_ARRAY
+                )),
                 $queryBuilder->expr()->in('t3ver_wsid', $queryBuilder->createNamedParameter($workspaceIds, Connection::PARAM_INT_ARRAY))
             );
         if ($liveUid !== null) {
