@@ -20,7 +20,7 @@ jobs:
 
       - name: Check tag
         run: |
-          if ! [[ ${{ github.ref }} =~ ^refs/tags/[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}$ ]]; then
+          if ! [[ "$GITHUB_REF" =~ ^refs/tags/[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}$ ]]; then
             exit 1
           fi
 
@@ -31,10 +31,10 @@ jobs:
       - name: Get comment
         id: get-comment
         run: |
-          readonly local comment=$(git tag -l ${{ env.version }} --format '%(contents)')
+          readonly local comment=$(git tag -l "$version" --format '%(contents)')
 
           if [[ -z "${comment// }" ]]; then
-            echo "comment=Released version ${{ env.version }}" >> $GITHUB_ENV
+            echo "comment=Released version $version" >> $GITHUB_ENV
           else
             {
               echo 'comment<<EOF'
@@ -54,4 +54,4 @@ jobs:
         run: composer global require typo3/tailor --prefer-dist --no-progress
 
       - name: Publish to TER
-        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "${{ env.comment }}" ${{ env.version }}
+        run: php ~/.composer/vendor/bin/tailor ter:publish --comment "$comment" "$version"
