@@ -251,9 +251,10 @@ final class PublishGuardTest extends FunctionalTestCase
         $result = $this->publishWholeWorkspace(true);
         self::assertFalse($result['error'], 'mass publish: init reports no error');
         self::assertGreaterThan(self::MASS_PUBLISH_BATCH_SIZE, $result['total'], 'mass publish: workspace 2 holds more versions than one batch');
-        $firstBatch = array_slice(array_keys($this->user->getSessionData('workspaceMassAction')['tt_content'] ?? []), 0, self::MASS_PUBLISH_BATCH_SIZE);
-        self::assertContains(11, $firstBatch, 'mass publish: conflicting tt_content:11 is in the first batch');
         $total = $result['total'];
+        $conflictPosition = array_search('tt_content:11', $this->massPublishOrder(), true);
+        self::assertIsInt($conflictPosition, 'mass publish: conflicting tt_content:11 is queued');
+        self::assertLessThan($total - self::MASS_PUBLISH_BATCH_SIZE, $conflictPosition, 'mass publish: another batch follows the one with conflicting tt_content:11');
         $calls = 0;
         do {
             $result = $this->publishWholeWorkspace(false);
@@ -266,6 +267,28 @@ final class PublishGuardTest extends FunctionalTestCase
             "SELECT COUNT(*) FROM tt_content WHERE t3ver_wsid = 0 AND header LIKE 'New %'"
         )->fetchOne();
         self::assertSame(self::MASS_PUBLISH_BATCH_SIZE, $published, 'mass publish: every new record is published');
+    }
+
+    /**
+     * Records queued by "publish whole workspace" as "table:uid", in the
+     * order core publishes them. Core stores one command map, or since
+     * TYPO3 14.3.14 a list of command maps, in the user session.
+     *
+     * @return list<string>
+     */
+    private function massPublishOrder(): array
+    {
+        $queued = $this->user->getSessionData('workspaceMassAction') ?? [];
+        $commandMaps = array_is_list($queued) ? $queued : [$queued];
+        $order = [];
+        foreach ($commandMaps as $commandMap) {
+            foreach ($commandMap as $table => $commands) {
+                foreach (array_keys($commands) as $uid) {
+                    $order[] = $table . ':' . $uid;
+                }
+            }
+        }
+        return $order;
     }
 
     /**
